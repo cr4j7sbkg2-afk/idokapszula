@@ -1,0 +1,9 @@
+# GitHub Pages: csak az alkalmazás fájljai kerülnek ki a weboldalra.
+# A leírások, tesztek és SQL-fájlok a repóban maradnak, de a weboldalon nem érhetők el (így kereső sem találja meg őket ott).
+exclude:
+  - README.md
+  - CLAUDE.md
+  - docs
+  - tests
+  - supabase
+theme: null

@@ -236,7 +236,7 @@ Ettől lesz az app megbízható a napon, amikor nincs második esély.
 
 - Statikus oldal build lépés nélkül: `index.html`, `app.js`, `backend.js`, `config.js`. GitHub Pagesről fut.
 - Adatbázis: Supabase (Postgres, EU-régió). Két tábla: `people` (névsor és kódok, a kliens közvetlenül nem olvassa) és `docs` (minden más, `kind / owner / key / data` sorokban), sorszintű szabályokkal.
-- A kliens a `supabase-js` könyvtárat (2.45.4) és a betűtípusokat a repóból tölti be (`vendor/`, `fonts/`); külső CDN és betűtípus-szolgáltató nincs.
+- A kliens a `supabase-js` könyvtárat (2.45.4) és a betűtípusokat a repóból tölti be (`lib/`, `fonts/`); külső CDN és betűtípus-szolgáltató nincs.
 - Az `index.html` tartalombiztonsági szabálya (CSP) csak saját szkriptet enged, beágyazott eseménykezelőt nem, és hálózati kapcsolatot csak a Supabase felé. Ezért beágyazott `<script>` és `on…=` attribútum nem használható.
 - Más résztvevő sora nem megbízható bemenet: a `build()` előtt a `cleanDocs()` minden mezőt a várt típusra és értékkészletre szorít. Új mező felvételekor a `CLEAN` táblát is bővíteni kell, különben a mező kimarad.
 - A kliens csak a `claim`, `leave`, `whoami`, `roster`, `summary` függvényt hívhatja (és a szabályok a `can_read`, `can_write`, `doc_ok` függvényt); a belső segédfüggvények közvetlenül nem hívhatók, mert RLS nélkül adnák ki a közös állapotot. Új, kliensből hívott függvényt a séma végén külön kell engedélyezni.

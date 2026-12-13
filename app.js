@@ -198,7 +198,7 @@ R.kitoltes = () => {
     b = `<p class="note"><b>5. kérdés.</b> Öt konkrét dolog, amivel 2027-ben foglalkoznál. Jelöld, melyik fókuszhoz tartozik, és hogy vezetnéd-e.</p>` + focusHelp(27) +
       S.wishes.filter(w => w.who === p).map((w, i) => `<div class="qline wish"><label class="f">${i+1}. dolog${fld('wishes', w.id, 'text', w.text, 'Konkrétan mit?')}</label><label class="f">Fókusz${sel('wishes', w.id, 'focus', FSHORT, w.focus)}</label><label class="f">Szerep<select data-k="wishes" data-id="${w.id}" data-f="role"${dis(ok)}><option value="lead"${w.role === 'lead' ? ' selected' : ''}>vezetném</option><option value="join"${w.role === 'join' ? ' selected' : ''}>részt vennék</option></select></label></div>`).join('');
   } else if (st === 6) {
-    const lv = ['Én: mikor lennék elégedett magammal?','Csapat: mikor lennék elégedett velünk?','SZRT: mikor lennék elégedett a céggel? (nem kötelező)'];
+    const lv = ['Én: mikor lennék elégedett magammal?','Csapat: mikor lennék elégedett velünk?','Cég: mikor lennék elégedett a céggel? (nem kötelező)'];
     b = `<p class="note"><b>6. kérdés.</b> 2027 decembere van. Mikor lennél elégedett? Egy-egy mondat szintenként; a napon felolvasod.</p><div class="cols" style="--n:3">` +
       S.visions.filter(v => v.who === p).map(v => `<label class="f">${lv[v.level]}${fld('visions', v.id, 'text', v.text, 'Akkor lennék elégedett, ha…', true)}</label>`).join('') + `</div>`;
   } else {
@@ -323,7 +323,7 @@ R.koszonetfal = () => {
 };
 
 R.cimlap = () => {
-  const lv = ['Én','A csapat','Az SZRT'];
+  const lv = ['Én','A csapat','A cég'];
   return head('2027 decembere: <em>elégedettek vagyunk</em>', 'Mikor lennénk elégedettek jövő év végén? Mindenki felolvassa a sajátját.') +
     `<div class="cols" style="--n:3">${lv.map((l, i) => `<div class="col"><div class="colh" data-l="${i*2+1}">${l}<small>${S.visions.filter(v => v.level === i && v.text.trim()).length} mondat</small></div>${S.visions.filter(v => v.level === i && v.text.trim()).map(v => `<div class="it${v.hi ? ' hi' : ''}" data-l="${i*2+1}"><span>${esc(v.text)}</span><div class="row sp"><small>${esc(P[v.who])}</small>${isHost() ? `<button class="btn small" data-act="hi" data-id="${v.id}" aria-pressed="${v.hi}">Kiemelem</button>` : ''}</div></div>`).join('')}</div>`).join('')}</div>`;
 };

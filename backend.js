@@ -171,7 +171,7 @@ window.Backend = (function () {
     return {
       demo: false,
       async init() {
-        if (!window.supabase) await loadScript('vendor/supabase.js');   /* supabase-js 2.45.4, a repóból kiszolgálva (nincs külső CDN) */
+        if (!window.supabase) await loadScript('lib/supabase.js');   /* supabase-js 2.45.4, a repóból kiszolgálva (nincs külső CDN) */
         if (!sb) sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
         const { data: s } = await sb.auth.getSession();
         if (!s || !s.session) { const { error } = await sb.auth.signInAnonymously(); if (error) throw error; }
