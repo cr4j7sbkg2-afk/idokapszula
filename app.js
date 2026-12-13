@@ -27,12 +27,12 @@ const focusHelp = yr => `<details class="fhelp" id="fhelp"${fhOpen ? ' open' : '
   <div class="fh-grid">${[1, 2, 3, 4, 5, 0].map(f => `<div class="fh" data-l="${f || ''}"><b>${f ? f + ' · ' : ''}${esc(FOCUS[f])}</b><span>${esc(FHELP[f][0])}</span><small><i>Például${yr === 26 ? ' 2026-ból' : ' 2027-re'}:</i> ${esc(FHELP[f][yr === 26 ? 1 : 2])}</small></div>`).join('')}</div></details>`;
 const QS = ['Q1','Q2','Q3','Q4','Egész év'];
 /* Ajánlások az 1. kérdés „Tétel” mezőjéhez: gépelés közben a böngésző felkínálja őket. [szöveg, fókusz] – szabadon bővíthető. */
-const SUGG = [['MVP-folyamat kidolgozása',1],['Journey MVP',1],['Gyors játék prototípusok',1],['Crash game tesztplatform',1],['INI fejlesztési szabályzat véleményezése',1],
+const SUGG = [['MVP-folyamat kidolgozása',1],['Journey MVP',1],['Tudásforrás',1],['TMPBOT',1],['KI BEO készítés',1],['INI fejlesztési keretrendszer átgondolása - MVP 1.0.',1],
   ['Diskurzusradar',2],['Market Intelligence platform',2],['Telekom mobilitási pilot',2],['FutureWatch trendfigyelő',2],['Álláspiaci helyzetkép',2],['HR-díjtérkép',2],['Oddsfigyelő kísérlet',2],
   ['InnoPUB előkészítése',3],['Élményapp prototípus',3],['Tudtad-e aloldal',3],['Láthatatlan réteg kutatás',3],
-  ['KPI-szótár',4],['Ötlettár-elemzés',4],['Innovációs érettségfelmérés',4],['2027-es innovációs terv összeállítása',4],
-  ['CoLab Műhely szervezése',5],['InnoChallenge lebonyolítása',5],['InnovationHUB platform',5],['AI Sandbox',5],['FDJ-tudáscsere',5],['Igazgatósági eredménybemutató',5],
-  ['Reputációs munkacsoport',0]];
+  ['KPI-szótár',4],['Ötlettár-elemzés',4],['Innovációs érettségfelmérés vállalati szinten',4],['Innovációs érettségfelmérés IG-n belül',4],['2027-es innovációs terv',4],
+  ['CoLab Műhely szervezése',5],['InnoChallenge lebonyolítása',5],['EFOTT',5],['Egyetemi kapcsolati rendszer',5],['Külsős innovatív cégek',5],['HR projektek/kezdeményezések',5],['InnovationHUB platform',5],['AI Sandbox',5],['FDJ-tudáscsere',5],['GZ heti meeting',5],['Digital Human',5],['Innolab FL',5],['Igazgatósági eredménybemutató',5],
+  ['Reputációs munkacsoport',0],['Láthatatlan réteg',0],['Stratégiai anyagok gyártása',0],['Hackathon',0],['HÖOK',0]];
 const SEALS = [
   {id:1,name:'Mivel foglalkoztam',view:'ev-fal',t:'10:20'},{id:2,name:'Kedvencek',view:'kitalalod',t:'11:35'},
   {id:3,name:'Közös siker',view:'kozos-siker',t:'11:50'},{id:4,name:'Köszönetek',view:'koszonetfal',t:'12:15'},
