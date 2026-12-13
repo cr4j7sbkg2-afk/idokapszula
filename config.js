@@ -4,6 +4,6 @@
    Ez a kulcs nyilvános lehet: az adatokat az adatbázis sorszintű szabályai védik.
    A service_role kulcsot SOHA ne írd ide. */
 window.IDOKAPSZULA_CONFIG = {
-  supabaseUrl: "",
-  supabaseAnonKey: ""
+  supabaseUrl: "https://wxxmlvqtoopnmrvweqhb.supabase.co",
+  supabaseAnonKey: "sb_publishable_JSZ3oL7_bq3kCgW03SYKXQ_dFxnhzho"
 };
