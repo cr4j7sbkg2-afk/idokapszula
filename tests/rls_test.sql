@@ -1,0 +1,196 @@
+-- Láthatósági szabályok tesztje. Bármely üres Postgres-adatbázison futtatható:
+--   psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f tests/local_auth_stub.sql -f supabase/schema.sql -f supabase/seed.sql -f tests/rls_test.sql
+-- Minden ellenőrzés kivételt dob, ha nem teljesül; a végén "MINDEN TESZT SIKERES" jelenik meg.
+\set ON_ERROR_STOP 1
+
+-- személyek auth-azonosítóhoz kötése (élesben a claim() teszi)
+insert into logins (uid, person) select ('00000000-0000-0000-0000-00000000000' || ord)::uuid, id from people;
+
+create or replace function t_as(p text) returns void language plpgsql security definer set search_path = public as $$
+begin
+  perform set_config('request.jwt.claim.sub', (select uid::text from logins where person = p limit 1), true);
+end $$;
+create or replace function t_eq(label text, got bigint, want bigint) returns void language plpgsql as $$
+begin
+  if got is distinct from want then raise exception 'HIBA: % – kapott: %, várt: %', label, got, want; end if;
+  raise notice 'ok: %', label;
+end $$;
+create or replace function t_fails(label text, q text) returns void language plpgsql as $$
+declare n bigint;
+begin
+  begin
+    execute q; get diagnostics n = row_count;
+  exception when insufficient_privilege or check_violation then raise notice 'ok: % (elutasítva)', label; return;
+  end;
+  if n = 0 then raise notice 'ok: % (0 sor érintett)', label; return; end if;
+  raise exception 'HIBA: % – a művelet átment, pedig tilos', label;
+end $$;
+grant execute on function t_as(text), t_eq(text, bigint, bigint), t_fails(text, text) to authenticated;
+
+-- ===== 1. Kitöltés fázis: mindenki csak a sajátját látja és írja =====
+begin;
+set local role authenticated;
+select t_as('balazs');
+insert into docs (kind, owner, key, data) values ('fill', 'balazs', '1', '{"done":true,"entries":[{"id":"e1","text":"InnoPUB"}]}');
+insert into docs (kind, owner, key, data) values ('fill', 'balazs', '2', '{"done":true,"favs":{"e1":"mert"}}');
+insert into docs (kind, owner, key, data) values ('kudos', 'balazs', 'stefanie', '{"text":"Köszönöm B"}');
+insert into docs (kind, owner, key, data) values ('kudos', 'balazs', 'boti', '{"text":"Köszi Boti"}');
+insert into docs (kind, owner, key, data) values ('fill', 'balazs', '3', '{"done":false}') on conflict (kind, owner, key) do update set data = excluded.data;
+insert into docs (kind, owner, key, data) values ('fill', 'balazs', '3', '{"done":true,"text":"Siker"}') on conflict (kind, owner, key) do update set data = excluded.data;
+select t_eq('upsert (ahogy a kliens ment) működik a saját soron', (select count(*) from docs where kind = 'fill' and owner = 'balazs' and key = '3' and (data->>'done')::boolean), 1);
+select t_fails('más nevében nem írhat kitöltést', $q$insert into docs (kind, owner, key, data) values ('fill', 'boti', '1', '{}')$q$);
+select t_fails('résztvevő nem írhat állapotot', $q$update docs set data = data || '{"phase":"utana"}' where kind = 'state'$q$);
+select t_fails('kitöltés fázisban nincs napi adat (zseton)', $q$insert into docs (kind, owner, key, data) values ('claim', 'balazs', 'main', '{}')$q$);
+select t_as('csani');
+insert into docs (kind, owner, key, data) values ('kudos', 'csani', 'stefanie', '{"text":"Köszönöm C"}');
+insert into docs (kind, owner, key, data) values ('fill', 'csani', '1', '{"done":true,"entries":[]}');
+select t_eq('Csani nem látja Balázs kitöltését', (select count(*) from docs where kind = 'fill' and owner = 'balazs'), 0);
+select t_eq('Csani nem látja Balázs köszönetét', (select count(*) from docs where kind = 'kudos' and owner = 'balazs'), 0);
+select t_as('stefanie');
+select t_eq('a házigazda sem látja mások kitöltését', (select count(*) from docs where kind = 'fill'), 0);
+select t_eq('a házigazda sem látja a neki írt köszönetet', (select count(*) from docs where kind = 'kudos'), 0);
+select t_eq('összesítő: Balázs 3 kész lépés', (summary()->'done'->>'balazs')::bigint, 3);
+select t_eq('összesítő: Stefanie 2 köszönetet kap', jsonb_array_length(summary()->'korder'->'stefanie')::bigint, 2);
+select t_as('beni');
+select t_fails('előzetes kitöltés nélküli személy nem tölthet ki', $q$insert into docs (kind, owner, key, data) values ('fill', 'beni', '1', '{}')$q$);
+reset role;
+select t_fails('be nem lépett felhasználó semmit nem lát', $q$do $d$ begin set local role authenticated; perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', true); if (select count(*) from docs) > 0 then raise exception 'lát'; end if; reset role; end $d$; select 1 where false$q$);
+commit;
+
+-- ===== 2. Lezárva: senki nem ír kitöltést; újranyitással igen =====
+begin;
+set local role authenticated;
+select t_as('stefanie');
+update docs set data = data || '{"phase":"lezarva"}' where kind = 'state';
+select t_as('balazs');
+select t_fails('lezárás után nem módosítható a kitöltés', $q$update docs set data = '{"done":false}' where kind = 'fill' and owner = 'balazs' and key = '1'$q$);
+select t_as('stefanie');
+update docs set data = jsonb_set(data, '{reopen}', '{"balazs":true}') where kind = 'state';
+select t_as('balazs');
+update docs set data = data || '{"x":1}' where kind = 'fill' and owner = 'balazs' and key = '1';
+select t_eq('újranyitás után a saját kitöltés módosítható', (select count(*) from docs where kind = 'fill' and owner = 'balazs' and data ? 'x'), 1);
+commit;
+
+-- ===== 3. A nap: pecsétenként nyílik =====
+begin;
+set local role authenticated;
+select t_as('stefanie');
+update docs set data = data || '{"phase":"nap"}' where kind = 'state';
+select t_as('csani');
+select t_eq('a nap elején még semmi nem látszik', (select count(*) from docs where kind = 'fill' and owner = 'balazs'), 0);
+select t_as('stefanie');
+update docs set data = jsonb_set(data, '{seals,0,open}', 'true') where kind = 'state';
+select t_as('csani');
+select t_eq('1. pecsét után látszik az 1. lépés', (select count(*) from docs where kind = 'fill' and owner = 'balazs' and key = '1'), 1);
+select t_eq('de a 2. lépés még nem', (select count(*) from docs where kind = 'fill' and owner = 'balazs' and key = '2'), 0);
+select t_as('balazs');
+select t_fails('feltört pecsét lépése újranyitva sem írható', $q$update docs set data = '{}' where kind = 'fill' and owner = 'balazs' and key = '1'$q$);
+
+-- köszönetek: borítékonként, üzenetenként
+select t_as('stefanie');
+update docs set data = jsonb_set(data, '{seals,3,open}', 'true') where kind = 'state';
+select t_as('judit');
+select t_eq('4. pecsét után, léptetés előtt nincs látható köszönet', (select count(*) from docs where kind = 'kudos'), 0);
+select t_as('stefanie');
+update docs set data = jsonb_set(data, '{env}', '{"stefanie":1}') where kind = 'state';
+select t_as('judit');
+select t_eq('egy léptetés után egy üzenet látszik', (select count(*) from docs where kind = 'kudos' and key = 'stefanie'), 1);
+select t_eq('az első a feladók sorrendjében (Balázs)', (select count(*) from docs where kind = 'kudos' and key = 'stefanie' and owner = 'balazs'), 1);
+select t_eq('más borítékja zárva marad', (select count(*) from docs where kind = 'kudos' and key = 'boti'), 0);
+select t_as('stefanie');
+update docs set data = jsonb_set(data, '{env}', '{"stefanie":2}') where kind = 'state';
+select t_as('judit');
+select t_eq('két léptetés után két üzenet', (select count(*) from docs where kind = 'kudos' and key = 'stefanie'), 2);
+
+-- tippek: a leleplezésig rejtve
+select t_as('judit');
+insert into docs (kind, owner, key, data) values ('tip', 'judit', 'e1', '{"g":"balazs"}');
+select t_as('csani');
+select t_eq('más tippje a leleplezésig nem látszik', (select count(*) from docs where kind = 'tip'), 0);
+select t_eq('a tippek száma látszik az összesítőben', (summary()->'tips'->>'e1')::bigint, 1);
+select t_as('stefanie');
+update docs set data = jsonb_set(data, '{guess,shown}', '{"e1":true}') where kind = 'state';
+select t_as('csani');
+select t_eq('leleplezés után látszik a tipp', (select count(*) from docs where kind = 'tip'), 1);
+select t_fails('leleplezés után már nem lehet tippelni', $q$insert into docs (kind, owner, key, data) values ('tip', 'csani', 'e1', '{"g":"boti"}')$q$);
+
+-- szavazás: csak a szavazási szakaszban, rejtve a lezárásig
+select t_as('judit');
+select t_fails('összevonási szakaszban nem lehet szavazni', $q$insert into docs (kind, owner, key, data) values ('vote', 'judit', 'main', '{"v":{"s_balazs":3}}')$q$);
+select t_as('stefanie');
+update docs set data = data || '{"vote":"vote"}' where kind = 'state';
+select t_as('judit');
+insert into docs (kind, owner, key, data) values ('vote', 'judit', 'main', '{"v":{"s_balazs":2,"s_csani":1}}');
+select t_as('beni');
+select t_fails('előzetes kitöltés nélküli személy nem szavaz', $q$insert into docs (kind, owner, key, data) values ('vote', 'beni', 'main', '{"v":{}}')$q$);
+select t_as('csani');
+select t_eq('más szavazata a lezárásig rejtve', (select count(*) from docs where kind = 'vote'), 0);
+select t_eq('de látszik, hányan szavaztak', (summary()->>'voted')::bigint, 1);
+select t_as('stefanie');
+update docs set data = data || '{"vote":"closed"}' where kind = 'state';
+select t_as('csani');
+select t_eq('lezárás után látszanak a szavazatok', (select count(*) from docs where kind = 'vote'), 1);
+select t_fails('lezárás után nem lehet szavazni', $q$insert into docs (kind, owner, key, data) values ('vote', 'csani', 'main', '{"v":{}}')$q$);
+
+-- zsetonok: a felfedésig rejtve
+select t_as('judit');
+insert into docs (kind, owner, key, data) values ('claim', 'judit', 'main', '{"lead":0,"pair":1,"fan":2}');
+select t_as('beni');
+insert into docs (kind, owner, key, data) values ('claim', 'beni', 'main', '{"lead":null,"pair":1,"fan":2}');
+select t_as('csani');
+select t_eq('más zsetonja a felfedésig rejtve', (select count(*) from docs where kind = 'claim'), 0);
+select t_eq('de látszik, hányan tették le', (summary()->>'ready')::bigint, 2);
+select t_as('stefanie');
+update docs set data = data || '{"marketShown":true}' where kind = 'state';
+select t_as('csani');
+select t_eq('felfedés után látszanak a zsetonok', (select count(*) from docs where kind = 'claim'), 2);
+
+-- levelek: csak a szerző; lepecsételés után ő sem írhatja
+select t_as('judit');
+insert into docs (kind, owner, key, data) values ('letter', 'judit', 'main', '{"text":"Kedves én","sealed":false}');
+update docs set data = '{"text":"Kedves én, javítva","sealed":true}' where kind = 'letter' and owner = 'judit';
+select t_fails('lepecsételt levél nem módosítható', $q$update docs set data = '{"text":"átírva","sealed":false}' where kind = 'letter' and owner = 'judit'$q$);
+select t_as('stefanie');
+select t_eq('a házigazda sem látja más levelét', (select count(*) from docs where kind = 'letter'), 0);
+select t_eq('de a lepecsételt levelek száma látszik', (summary()->>'letters')::bigint, 1);
+
+-- közös napi adatok
+select t_as('csani');
+insert into docs (kind, owner, key, data) values ('card', '-', 'Ax1', '{"t":"A","text":"Új kártya","by":"csani","star":false}');
+select t_as('beni');
+update docs set data = data || '{"star":true}' where kind = 'card' and key = 'Ax1';
+select t_eq('a kártyát bárki megjelölheti', (select count(*) from docs where kind = 'card' and (data->>'star')::boolean), 1);
+commit;
+
+-- ===== 4. Utána: minden nyitva, a köszönet csak a címzetté és a feladóé =====
+begin;
+set local role authenticated;
+select t_as('stefanie');
+update docs set data = data || '{"phase":"utana"}' where kind = 'state';
+select t_eq('a címzett minden neki írt köszönetet lát', (select count(*) from docs where kind = 'kudos' and key = 'stefanie'), 2);
+select t_as('judit');
+select t_eq('más nem látja a köszöneteket', (select count(*) from docs where kind = 'kudos'), 0);
+select t_eq('a kitöltések mind láthatók', (select count(*) from docs where kind = 'fill' and owner = 'balazs'), 3);
+select t_eq('más levele továbbra sem látszik', (select count(*) from docs where kind = 'letter' and owner <> 'judit'), 0);
+select t_fails('a nap után nincs több írás', $q$insert into docs (kind, owner, key, data) values ('card', '-', 'Ax2', '{}')$q$);
+commit;
+
+-- ===== 5. Belépőkód =====
+begin;
+delete from logins where person = 'beni';
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', true);
+select t_eq('rossz kód nem léptet be', (case when claim('nincs-ilyen') is null then 0 else 1 end)::bigint, 0);
+reset role;
+select set_config('t.code', (select code from people where id = 'beni'), true);
+set local role authenticated;
+select t_eq('jó kód belépteti', (case when claim(current_setting('t.code'))->>'id' = 'beni' then 1 else 0 end)::bigint, 1);
+select set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333', true);
+select t_eq('második eszköz ugyanazzal a kóddal', (case when claim(current_setting('t.code'))->>'id' = 'beni' then 1 else 0 end)::bigint, 1);
+select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', true);
+select t_eq('az első eszköz is belépve marad', (case when whoami()->>'id' = 'beni' then 1 else 0 end)::bigint, 1);
+select t_eq('a névsor kódok nélkül 10 fő', jsonb_array_length(roster())::bigint, 10);
+select t_fails('a people tábla közvetlenül nem olvasható', $q$select code from people$q$);
+commit;
+
+\echo MINDEN TESZT SIKERES

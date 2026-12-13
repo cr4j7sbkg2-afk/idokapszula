@@ -1,0 +1,265 @@
+# Időkapszula 2026 – specifikáció (3. változat)
+
+Csapat-időkapszula webapp az Innovációs Osztály évzáró és 2027-es tervezőnapjához.
+Kilenc ember előre, egyedül kitölt hét kérdést; a napon a házigazda blokkonként „töri fel a pecséteket”, és a válaszok mindenkinél egyszerre válnak láthatóvá.
+
+A viselkedés és a megjelenés referenciája a `prototype/index.html` (egyfájlos, kattintható prototípus mintaadatokkal). Ami ebben a dokumentumban és a prototípusban eltér, ott ez a dokumentum az irányadó.
+
+## 1. Hol tart a megvalósítás
+
+Ez a dokumentum a működést írja le; a megvalósítás ebben a repóban van, és ezt követi.
+
+- A felület (`index.html`, `app.js`) kész, és minden képernyőt tartalmaz.
+- Az adatréteg (`backend.js`) két módban fut: **demó** (beállítás nélkül, mintaadatokkal, egy böngészőben) és **éles** (Supabase-adatbázissal, több eszközről, közös állapottal).
+- A láthatósági szabályokat (5. pont) élesben az adatbázis kényszeríti ki (`supabase/schema.sql`); a demó ugyanezeket JavaScriptben tükrözi (`backend.js`, `makeRules`). Ha az egyiket módosítod, a másikat is kell.
+- A „Fázis” gombsor és a „Szereplő” választó a fejlécben csak demó módban létezik.
+
+## 2. Szereplők és eszközök
+
+| Szerep | Ki | Mit tehet |
+| --- | --- | --- |
+| Résztvevő | mind a 9 csapattag | Saját kitöltés; a megnyitott nézetek olvasása; szó, tipp, szavazat, jelölő, kártya, zseton, levél |
+| Házigazda | 1 fő, egyben résztvevő is | Minden, amit a résztvevő, plusz: fázisváltás, pecsétfeltörés, aktuális blokk léptetése, időzítő, leleplezés, összevonás, szavazás indítása és lezárása, boríték léptetése, kiemelés, átsorolás, Kérés-lap szerkesztése, zsetonok felfedése, kitöltés újranyitása egy személynek |
+| Jegyző | 1 kijelölt résztvevő (`is_scribe`) | Parkoló és „ki, mit, mikorra” lista szerkesztése |
+| Kivetítő | külön eszköz, nem személy | Csak olvas: mindig azt a nézetet mutatja, amelyet a házigazda megnyitott; nagyobb betű, vezérlők nélkül |
+
+A házigazda a napon telefonról vagy saját laptopról vezérel, a kivetítő külön böngészőablak (`/?display=<token>`). A prototípus „Kivetítő mód” gombja ezt a megjelenést mutatja.
+
+A névsor konfiguráció (seed), nem kódba égetett lista. Kezdő névsor: Stefanie (házigazda), Balázs, Boti, Csani, Judit, Krisz, Matyi, Norbi, Petra, valamint Beni előzetes kitöltés nélkül (13. pont).
+
+## 3. Fázisok
+
+Egy globális `phase` érték, amelyet csak a házigazda léptet.
+
+| Fázis | Kitöltés | Pecsétek | Napi nézetek |
+| --- | --- | --- | --- |
+| `fill` (Kitöltés) | szerkeszthető | zárva, nem törhetők fel | zárva |
+| `locked` (Lezárva) | csak olvasható | zárva, nem törhetők fel | zárva |
+| `day` (A nap) | csak olvasható | a házigazda egyenként feltörheti | nyitva |
+| `after` (Utána) | csak olvasható | mind nyitva | csak olvasható |
+
+- A `fill → locked` váltás időzíthető (előző nap 18:00), kézzel is indítható.
+- A házigazda egy-egy személynek újranyithatja a kitöltést (`fill_reopened`), amíg az adott pecsét nincs feltörve. Feltört pecséthez tartozó lépés már nem szerkeszthető.
+- Napi nézetek: Egy szó, Piactér, Levél a jövőbe. Az Összefoglaló a házigazdának `day` fázistól, mindenkinek `after` fázistól látszik.
+
+## 4. A hét előzetes kérdés
+
+| # | Kérdés | Bevitel | Szabály |
+| --- | --- | --- | --- |
+| 1 | Mivel foglalkoztál 2026-ban, tételesen | Tételenként: szöveg, negyedév (Q1–Q4), fókusz (1–5 vagy Egyéb), kivel (0–8 kolléga) | Legalább 1 tétel |
+| 2 | Kedvenc 3–5 feladat vagy eredmény | A saját tételek megjelölése + egy mondat indoklás | Legalább 1 jelölés; a felület jelzi, ha nem 3–5 |
+| 3 | Egy nagy közös siker osztályszinten | Szöveg + típus (kézzelfogható / együttműködés) | Kötelező |
+| 4 | Mindenkinek egy pozitív dolog vagy köszönet | 8 üzenet, címzettenként, max. 300 karakter, élő karakterszámlálóval | Mind a 8 kell |
+| 5 | Öt konkrét dolog 2027-re | 5 sor: szöveg, fókusz, szerep (vezetném / részt vennék) | Mind az 5 kell |
+| 6 | Mikor lennél elégedett 2027 végén | 3 mező: én, csapat, SZRT | Én és csapat kötelező, SZRT nem |
+| 7 | Mit nem tudtál megcsinálni IT- vagy biztonsági korlát miatt | Max. 3 eset: mit akartál, min akadt el, mi lett volna az eredmény; nevek nélkül | Legalább 1 eset, vagy „Nem volt ilyen esetem” |
+
+Egy személy akkor „kész”, ha mind a 7 lépés szabálya teljesül. A lépések pipái gépelés közben frissülnek. A kezdőlap mindenkinek csak a kész/nem kész állapotot mutatja, tartalmat soha.
+
+Az öt fókusz: 1 Mandátum és MVP-gyár · 2 Intelligencia-réteg · 3 Élményökoszisztéma · 4 Mérhetőség és governance · 5 Szervezeti beágyazódás (+ Egyéb = 0).
+
+## 5. Láthatósági szabályok (a legfontosabb rész)
+
+Ezeket **a szerver** kényszeríti ki. A kliens soha nem kap olyan adatot, amelyet a felhasználó még nem láthat. Minden sorhoz tartozzon automatikus teszt.
+
+1. Pecsétfeltörés előtt mindenki kizárólag a saját válaszait kapja meg. A házigazda sem lát többet.
+2. A házigazda a kitöltésekről csak darabszámokat lát: személyenként a kész lépések számát és azt, hány köszönetet fog kapni. Tartalmat nem.
+3. Egy pecsét feltörése után a hozzá tartozó adatkör minden belépett felhasználónak olvasható. Feltört pecsét nem zárható vissza.
+4. Köszönetek (4. pecsét): a házigazda megnyitja egy személy borítékját, és üzenetenként lépteti. A szerver csak a már léptetett üzeneteket adja ki.
+5. „Kitalálod, kié?”: a szerző és az indoklás csak a leleplezés után kerül a válaszba. A leleplezésig a tippekből csak a darabszám látszik, és mindenki a saját tippjét látja.
+6. Közös siker szavazás: a lezárásig mindenki csak a saját pontjait és azt látja, hányan szavaztak már. Az állás a lezáráskor jelenik meg.
+7. Piactér: a felfedésig mindenki csak a saját zsetonjait és azt látja, hányan tették le mind a hármat.
+8. Levelek: a tartalmat a szerzőn kívül senki nem kapja meg, a házigazda sem. Lepecsételés után a szerző sem; megnyitás 2027. december 1. után. Látszik, hány levél van lepecsételve, de az nem, hogy kié.
+9. A nap után a köszönetüzenetek csak a címzettnek és a feladónak olvashatók.
+
+| Pecsét | Név | Megnyitott adat | Nézet | Menetrend |
+| --- | --- | --- | --- | --- |
+| 1 | Mivel foglalkoztam | minden tétel (1. kérdés) | Év-fal | 10:20 |
+| 2 | Kedvencek | személyenként egy kedvenc, játékon keresztül | Kitalálod, kié? | 11:35 |
+| 3 | Közös siker | 9 sikerkártya | Közös siker | 11:50 |
+| 4 | Köszönetek | üzenetek, borítékonként léptetve | Köszönetfal | 12:15 |
+| 5 | Vízió | víziómondatok három szinten | 2027 címlap | 14:00 |
+| 6 | Öt dolog 2027-re | 45 kívánság | Fókusztérkép | 14:15 |
+| 7 | IT-akadályok | elakadási esetek | Kérés-lap | 14:30 |
+
+## 6. Adatmodell
+
+```
+Person      id, name, is_host, is_scribe, has_prefill, access_token, fill_reopened
+Display     token                                  -- kivetítő eszköz
+Setting     phase, current_block, vote_stage (merge|vote|closed), market_revealed,
+            three_sentences, first90, sheet_owners, timer_end, timer_label, current_view
+Seal        id (1–7), opened_at (null = zárva)
+
+Entry       id, person_id, text, quarter (0–3), focus (0–5), is_favorite, favorite_why
+EntryWith   entry_id, person_id                    -- kivel
+EntryMark   entry_id, person_id, kind (0–2)        -- egyedi hármas: egy ember jelölőnként egyszer
+Success     id, person_id, text, type (hard|soft), merged_into (null | success_id)
+SuccessVote success_id, person_id, n               -- személyenként összesen max. 3 pont
+Kudos       id, from_id, to_id, text (≤300)
+Envelope    person_id, shown_count                 -- hány üzenet látszik már
+Wish        id, person_id, text, focus (0–5), role (lead|join)
+Vision      id, person_id, level (0 én | 1 csapat | 2 SZRT), text, highlighted
+Blocker     id, person_id, want, block, result
+NoBlocker   person_id                              -- „Nem volt ilyen esetem”
+Word        person_id, morning, evening            -- egy szó 2026-ra, egy 2027-re
+
+GuessRound  entry_id, position, revealed_at        -- személyenként egy kedvenc, rögzített véletlen sorrend
+GuessTip    entry_id, person_id, guessed_person_id -- saját tételre nem lehet tippelni
+TableCard   id, table (A|B|C), text, author_id (null = kiinduló hipotézis), starred  -- asztalonként max. 3 csillag
+CardVote    card_id, person_id                     -- személyenként max. 2, csak csillagozott kártyára
+Objection   id, text, role (0–2), fate (null|answer|commitment|decision)
+SheetItem   id, kind (request|commitment|decision), text, depends_on, position   -- max. 5 / 5 / 3
+Claim       person_id, kind (lead|pair|fan), point (0–5)   -- személyenként típusonként 1; házigazdának nincs lead
+FocusCard   point (0–5), how, first_step, success_sign, needs, not_doing
+Letter      person_id, text, sealed_at
+Parking     id, text, done
+Todo        id, text                               -- ki, mit, mikorra
+```
+
+A hat piactéri kulcspont (0–5): 1. Mandátum és MVP-gyár · IT-csomag · 2. Intelligencia-réteg · 3. Élményökoszisztéma · 4. Mérhetőség és governance · 5. Szervezeti beágyazódás.
+
+Seed adatként a prototípus konstansaiból kell átvenni: `AGENDA` (11 blokk időtartammal, nyitómondattal és lépésekkel), `TABLES` (három asztal a kiinduló hipotézisekkel), `ROLES` (három vörös csapat szerep a kérdéseivel), `POINTS`, `SEALS`.
+
+## 7. Képernyők és elfogadási feltételek
+
+Útvonalak: `#kezdolap`, `#kitoltes`, `#egy-szo`, `#ev-fal`, `#kitalalod`, `#kozos-siker`, `#koszonetfal`, `#cimlap`, `#fokuszterkep`, `#keres-lap`, `#piacter`, `#level`, `#osszefoglalo`, `#hazigazda`.
+
+**Keret (minden nézeten)**
+- A menü egy vonal állomásokkal: a hét pecsét számozott állomás, zárva szaggatott, nyitva színes, az aktuális kitöltött.
+- Ha fut időzítő, a felső sávban mindenkinél látszik; lejárat után pirosan túlfut (+mm:ss). Az idő a szerver órájához igazodik.
+- Visszafordíthatatlan művelet előtt megerősítő ablak: pecsétfeltörés, szavazás lezárása, összevonás, zsetonok felfedése, levél lepecsételése.
+- Zárt nézet megnyitásakor érthető üzenet: mi ez, és mikor nyílik.
+- Minden művelet után a billentyűzetfókusz azon a vezérlőn marad, amelyet a felhasználó használt; a megerősítő ablak bezárása után visszatér a megnyitó gombra.
+- Léptetés billentyűvel a kivetítéshez: a jobbra nyíl és a PageDown (prezentációs távirányító) az aktuális nézet következő lépését indítja (következő üzenet, leleplezés, következő kör).
+
+**Kezdőlap**
+- `fill` fázisban három lépésben elmagyarázza a működést: kitöltöd egyedül, lezárjuk, együtt nyitjuk ki.
+- Saját kitöltés állapota és gombja; a kilenc ember állapota tartalom nélkül; a hét pecsét állapota.
+- `day` fázisban „Most zajlik” kártya: az aktuális blokk, a hozzá tartozó megnyitott nézet gombja, a következő pecsét ideje.
+
+**Saját kitöltés**
+- Hét lépés; a pipák és az „n / 7 kész” jelző gépelés közben frissül.
+- Minden módosítás azonnal mentődik, a mentés állapota időponttal látszik (Mentve 14:32 / mentés folyamatban / nem sikerült, újrapróbálom).
+- Szöveget tartalmazó tétel törlése megerősítést kér; az utolsó lépésről „Kész, vissza a kezdőlapra” gomb vezet ki.
+- Lezárás után minden mező csak olvasható, kivéve, ha a házigazda újranyitotta.
+
+**Egy szó** (`day` fázistól)
+- Reggel egy szó 2026-ról, a zárásnál egy 2027-re; a szavak szófalon jelennek meg.
+
+**Házigazda-nézet** (csak házigazdának)
+- „Most” kártya az aktuális blokkal: nyitómondat, lépések, időzítő indítása, a blokk pecsétjei, „Következő blokk”.
+- Menetrend 11 sorral; bármelyik sor aktuálissá tehető.
+- Pecsét csak `day` fázisban törhető fel, megerősítés után. Feltöréskor minden kliensen és a kivetítőn 3-2-1 visszaszámlálás fut, majd megnyílik a nézet. Csökkentett mozgás beállításnál a visszaszámlálás kimarad.
+- Kitöltések ellenőrzése: személyenként kész lépések és kapott köszönetek száma, valamint „Újranyitás”.
+- Időzítő (+5 perc, leállítás), parkoló, „ki, mit, mikorra”.
+
+**Év-fal** (1. pecsét)
+- Tételek négy oszlopban negyedévenként, fókusz szerinti színnel; szűrés személyre és fókuszra.
+- „2026 számokban”, fókuszonkénti sávok, „ki kivel dolgozott” háló (a vonal vastagsága a közös tételek száma).
+- Három jelölő tételenként; ki-be kapcsolható, egy ember jelölőnként egyszer.
+
+**Kitalálod, kié?** (2. pecsét)
+- Személyenként egy kedvenc kerül a játékba, rögzített véletlen sorrendben (legfeljebb 9 kör; a menetrend szerint 3 megy le).
+- A tipp a leleplezésig módosítható; a saját tételére senki nem tippelhet.
+- Leleplezés után: szerző, indoklás, hányan találták el, a saját tipp helyessége; oldalt találatlista.
+
+**Közös siker** (3. pecsét), három szakasz
+1. Összevonás: a házigazda két azonos kártyát összevon (megerősítéssel); a kártyán látszik a beírások száma.
+2. Szavazás: fejenként 3 pont, egy kártyára több is adható, visszavehető; az állás rejtve, csak a „hányan szavaztak” látszik.
+3. Eredmény: lezárás után pontszám szerinti sorrend, az első három kiemelve.
+- A „2026 három mondatban” mezőt a házigazda írja, mindenki látja.
+
+**Köszönetfal** (4. pecsét)
+- Kilenc boríték; a házigazda megnyit egyet, és üzenetenként léptet.
+- Egyszerre egy üzenet áll a „színpadon”: nagy betűvel, a feladó nevével, pontsorral, amely mutatja, hányadik üzenet a hányból. A korábbiak alatta, kisebb kártyákon.
+- Teljesen megnyitott boríték gazdája kimásolhatja vagy letöltheti a saját lapját (PDF vagy kép).
+
+**2027 címlap** (5. pecsét)
+- Három oszlop (én, csapat, SZRT); a házigazda kiemelhet mondatokat.
+
+**Fókusztérkép** (6. pecsét)
+- Hat oszlop (öt fókusz + Egyéb), darabszámmal és a „vezetném” jelölések számával.
+- Figyelmeztetés: „nincs, aki vezetné”, illetve „torlódás” 10 vagy több tételnél.
+- A házigazda átsorolhat egy kívánságot másik fókuszra.
+
+**Kérés-lap** (7. pecsét), négy lépés fülekkel
+1. Esetek: az elakadási esetek és a jó kérés szabálya.
+2. Három asztal: kiinduló hipotézisek (szaggatott keret) és új kártyák; asztalonként legfeljebb három kártya jelölhető „top 3”-nak. Saját kártya törölhető.
+3. Vörös csapat: a három szerep kérdései, a megjelölt kártyák mint „csomag”, és az ellenvetések listája. Minden ellenvetés sorsot kap: megválaszoljuk / vállalás lesz belőle / nyitott döntés. Az utóbbi kettő automatikusan felkerül a lap megfelelő részére.
+4. Kérés-lap: fejenként 2 szavazat a megjelölt kártyákra; a házigazda emeli át a kártyát kérésnek. A lap sorai szerkeszthetők (hogy a kérés megfeleljen a szabálynak), a nyitott döntéseknél „kin múlik” mező. Legfeljebb 5 kérés, 5 vállalás, 3 nyitott döntés. „Az első 90 nap” és „a két gazda” mező; a lap szövegként másolható és exportálható.
+
+**Piactér** (`day` fázistól), két szakasz
+1. Rejtett letétel: fejenként egy-egy „vezetném”, „társ lennék”, „szurkolok” zseton; mindenki csak a sajátját látja. A házigazda nem tehet le „vezetném” zsetont.
+2. Felfedés után: minden zseton látszik és áthelyezhető; standonként jelzés (nincs vezető / több vezetné / van gazdája); standonként fókuszkártya öt mezővel, amelyet a stand gazdája, társa és a házigazda szerkeszthet.
+
+**Levél a jövőbe** (`day` fázistól)
+- Saját szövegmező; lepecsételés megerősítéssel, utána nem szerkeszthető és nem olvasható 2027. december 1-ig.
+
+**Összefoglaló**
+- Egy formázott oldalon: a három mondat, a három közös siker, a Kérés-lap három oszlopban, a fókuszgazdák táblázata az első lépéssel, a „ki, mit, mikorra” lista és a parkoló. Szövegként másolható, PDF-ként letölthető.
+
+## 8. Élő szinkron
+
+- Minden kliens a `docs` tábla változásaira iratkozik fel (Supabase Realtime); változáskor újraolvassa, amit láthat, és újrarajzol. Tartalékként 5 másodpercenként is frissít.
+- Gépelés közben a nézet nem rajzolódik újra, csak amikor a mező elveszti a fókuszt.
+- Mentés: a kliens a saját dokumentumait írja (személyenként és témánként külön sor), így két ember nem írja felül egymást. A közös állapotot (fázis, pecsétek, Kérés-lap, parkoló) csak a házigazda írja.
+- Ismert korlát: ha ketten ugyanazt a közös kártyát vagy fókuszkártyát szerkesztik egyszerre, az utolsó mentés marad meg.
+
+## 9. Belépés
+
+- Mindenki személyes linket kap: `<az oldal címe>/#join=<kód>`. A kódot az adatbázis generálja (`supabase/seed.sql`), a repóban nincs benne.
+- A böngésző névtelen Supabase-munkamenetet nyit, a kód beváltása (`claim`) ezt a személyhez köti. Egy ember több eszközről is beléphet ugyanazzal a linkkel.
+- Kód nélkül a belépett böngésző semmit nem lát az adatokból.
+- Elveszett vagy kiszivárgott kód: új kód az adatbázisban (`update people set code = ... where id = ...`), és a régi belépések törlése (`delete from logins where person = ...`).
+
+## 10. Minőségi mérce
+
+Ettől lesz az app megbízható a napon, amikor nincs második esély.
+
+- **Megbízhatóság:** hálózatkiesésnél látható „nincs kapcsolat” sáv; a beírt szöveg helyben megmarad, és visszakapcsolódáskor felmegy. A napon 5 percenként automatikus mentés készül az adatbázisról.
+- **Teljesítmény:** minden nézet 1 másodpercen belül megjelenik átlagos céges wifin, telefonon is.
+- **Mobil:** a résztvevői nézetek telefonon teljes értékűek (390 px); érintési célpont legalább 40 px; vízszintes görgetés csak táblázatnál.
+- **Kivetítő:** 1920×1080-on, 5 méterről olvasható betűméret; vezérlők nélkül.
+- **Hozzáférhetőség:** WCAG 2.1 AA. Szövegkontraszt legalább 4,5:1, vezérlők kerete legalább 3:1 világos és sötét módban (a prototípus `--ctl` tokenje); teljes billentyűzetes kezelés; látható fókusz; nézetenként egy `h1`, a blokkcímek `h2`; a megerősítő ablak fókuszcsapdával, Esc-re zár; a zárt állapot szövegesen is ki van írva, nem csak színnel; `prefers-reduced-motion` tiszteletben tartása; érintési célpont érintőképernyőn legalább 44 px.
+- **Szövegezés:** tegező, rövid, cselekvő mondatok; a gomb azt mondja, ami történik („Feltöröm”, „Lepecsételem”); a megerősítő kérdés megnevezi a következményt; a hibaüzenet megmondja, mit tegyen a felhasználó; ugyanarra a dologra mindenhol ugyanaz a szó (pecsét, boríték, zseton, kulcspont).
+- **Üres és hibás állapotok:** minden lista üres állapota megmondja, mi fog ide kerülni; hiba esetén érthető magyar üzenet és újrapróbálás.
+- **Főpróba-mód:** egy paranccsal betölthető és törölhető mintaadat (a prototípus seedje), hogy a nap előtt végigjátszható legyen.
+- **Tesztek:** a láthatósági szabályok egység- és API-tesztjei; egy végponttól végpontig teszt, amely kilenc szimulált klienssel végigviszi a napot.
+- **Nyomtatható tartalék:** pecsétenként nyomtatható nézet, a köszönetek címzettenként külön lapon.
+
+## 11. Technikai keret
+
+- Statikus oldal build lépés nélkül: `index.html`, `app.js`, `backend.js`, `config.js`. GitHub Pagesről fut.
+- Adatbázis: Supabase (Postgres, EU-régió). Két tábla: `people` (névsor és kódok, a kliens közvetlenül nem olvassa) és `docs` (minden más, `kind / owner / key / data` sorokban), sorszintű szabályokkal.
+- A kliens a `supabase-js` könyvtárat a jsDelivr CDN-ről tölti be, rögzített verzióval.
+- A `config.js`-ben csak a projekt címe és a publikus kulcsa áll. A `service_role` kulcs soha nem kerül a repóba.
+- Naplóba, hibaüzenetbe felhasználói szöveg nem kerül.
+
+## 12. Ellenőrzés
+
+- `tests/rls_test.sql`: a láthatósági szabályok tesztje bármely üres Postgresen (51 ellenőrzés).
+- `tests/e2e.py`: végigkattintás demó módban két böngészőfülön, mobil szélességgel együtt.
+- `docs/FOPROBA.md`: kézi főpróba élesben, két eszközzel. Ezt semmilyen automata teszt nem váltja ki.
+
+## 13. Döntések
+
+Eldőlt (2026. december 13.):
+
+- A nap 2026. december 17., 10:00–18:00, csak személyes részvétellel. A kitöltés december 16-án 18:00-kor zárul.
+- A köszönetek névvel jelennek meg.
+- Ha valaki hiányzik, a tartalma megnyílik a többiekével együtt; a köszöneteit utólag, személyesen kapja meg, zsetont másnap tesz.
+- Adatmegőrzés: 30 nap, utána export és törlés; a levelek 2027 decemberéig maradnak.
+- Tizedik résztvevő: Beni (új gyakornok, ez az első napja). Neki nincs előzetes kitöltés (`has_prefill = false`): nem szerepel a „ki van kész” listán, nem ír és nem kap köszönetet, nincs borítékja, nem kerül be a „Kitalálod, kié?” körökbe, és a közös sikerről nem szavaz. A napon minden másban részt vesz: egy szó, jelölők, tippek, asztalkártyák, kártyaszavazás, zsetonok, levél.
+- A megerősített fókuszkártya bekerül a gazda egyéni 2027-es céljai közé.
+
+A megvalósításban így dőlt el (felülbírálható):
+
+- Az oldal GitHub Pagesről fut, az adat Supabase-ben van; belépés személyes linkkel.
+- A „Kitalálod, kié?” játékban a nyom a kedvenc indoklása, nem a feladat neve (az az Év-falon már névvel látszik).
+- A nap után a köszöneteket csak a címzett látja (a feladó a sajátját).
+
+Nyitott:
+
+- Megfelel-e a céges adatkezelési és biztonsági szabályoknak, hogy a névvel írt szövegek külső felhőszolgáltatónál (Supabase, EU-régió) vannak. Élesítés előtt egyeztetendő.
+- Szereposztás a napra (időgazda, jegyző, asztalgazdák, szerepjátékosok) és a terem.

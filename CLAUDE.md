@@ -1,0 +1,25 @@
+# Időkapszula 2026 – útmutató Claude Code-nak
+
+Statikus webapp (GitHub Pages) Supabase-adatbázissal. Build lépés nincs. A felület nyelve magyar, tegező.
+
+## Feladatod, ha ezt a csomagot most kaptad meg
+
+1. Futtasd a két tesztet (README, „Fejlesztőknek”). Mindkettőnek hiba nélkül kell lefutnia.
+2. Segíts a tulajdonosnak az élesítésben a README „Élesítés” lépései szerint: Supabase-projekt, `config.js`, GitHub-repó, Pages.
+3. Élesítés után menjetek végig a `docs/FOPROBA.md` listáján. A Supabase-kapcsolat valódi projekten még nem futott: ami ott hibázik, azt javítsd, és a javítást fedd le teszttel.
+
+## Amit ne ronts el
+
+- **A láthatóságot az adatbázis dönti el.** A `supabase/schema.sql` `can_read` és `can_write` függvénye a forrás; a `backend.js` `makeRules` függvénye ennek a demóhoz írt tükre. Ha az egyiket módosítod, a másikat és a `tests/rls_test.sql`-t is.
+- Pecsét feltörése előtt senki, a házigazda sem kaphat meg más válaszát az adatbázisból. Elrejteni a felületen nem elég.
+- A levelet csak a szerzője olvashatja. A köszöneteket a nap után csak a címzett.
+- Felhasználói szöveg ne kerüljön `console.log`-ba vagy hibaüzenetbe.
+- A `service_role` kulcs és a belépőkódok ne kerüljenek a repóba.
+- Az `index.html` stílusa az InnovationHUB vonaltérkép-arculat: színt csak a meglévő CSS-változókkal adj meg, és világos, sötét módban is nézd meg.
+
+## Felépítés
+
+- `app.js`: `build(docs)` a szerver soraiból felépíti az `S` állapotot; a nézetek (`R.*`) ebből rajzolnak; a műveletek (`A.*`) az `S`-t módosítják; a `toDocs(S)` és a `push()` a változott sorokat visszaírja.
+- `backend.js`: `init / join / load / write / subscribe`, Supabase és demó megvalósítással.
+- Egy sor a `docs` táblában: `kind` (pl. `fill`, `kudos`, `vote`, `state`), `owner` (személy vagy `-`), `key`, `data`.
+- Részletes működés és elfogadási feltételek: `docs/SPEC.md`.

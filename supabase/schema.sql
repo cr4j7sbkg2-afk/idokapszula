@@ -1,0 +1,176 @@
+-- Időkapszula 2026 – adatbázisséma és láthatósági szabályok (Supabase / Postgres)
+-- Futtatás: Supabase Dashboard > SQL Editor, egyben. Újrafuttatható.
+--
+-- Két tábla van:
+--   people – a résztvevők és a személyes belépőkódjuk (a kliens közvetlenül soha nem olvassa)
+--   docs   – minden más adat kis JSON-dokumentumokban: (kind, owner, key) -> data
+-- A láthatóságot a docs tábla sorszintű szabályai (RLS) kényszerítik ki, nem a kliens.
+
+create table if not exists people (
+  id text primary key,
+  name text not null,
+  ord int not null unique,
+  is_host boolean not null default false,
+  has_prefill boolean not null default true,   -- false: nincs előzetes kitöltése (pl. új belépő)
+  code text not null unique                    -- személyes belépőkód, a seed generálja
+);
+
+-- melyik böngésző (névtelen auth felhasználó) kinek a kódját váltotta be; egy embernek több eszköze is lehet
+create table if not exists logins (
+  uid uuid primary key,
+  person text not null references people(id) on delete cascade,
+  at timestamptz not null default now()
+);
+
+create table if not exists docs (
+  kind text not null,
+  owner text not null default '-',             -- személy azonosítója, vagy '-' a közös dokumentumoknál
+  key text not null default 'main',
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now(),
+  primary key (kind, owner, key)
+);
+
+alter table people enable row level security;  -- nincs policy: csak a lenti függvényeken át érhető el
+alter table logins enable row level security;
+alter table docs enable row level security;
+
+create or replace function touch_docs() returns trigger language plpgsql as $$
+begin new.updated_at = now(); return new; end $$;
+drop trigger if exists docs_touch on docs;
+create trigger docs_touch before update on docs for each row execute function touch_docs();
+
+-- ---------- segédfüggvények (security definer: a szabályok ezekkel olvassák az állapotot) ----------
+create or replace function me() returns text language sql stable security definer set search_path = public as
+$$ select person from logins where uid = auth.uid() $$;
+
+create or replace function is_host() returns boolean language sql stable security definer set search_path = public as
+$$ select coalesce((select is_host from people where id = me()), false) $$;
+
+create or replace function has_prefill() returns boolean language sql stable security definer set search_path = public as
+$$ select coalesce((select has_prefill from people where id = me()), false) $$;
+
+create or replace function st() returns jsonb language sql stable security definer set search_path = public as
+$$ select coalesce((select data from docs where kind = 'state' and owner = '-' and key = 'main'), '{}'::jsonb) $$;
+
+create or replace function phase() returns text language sql stable security definer set search_path = public as
+$$ select coalesce(st()->>'phase', 'kitoltes') $$;
+
+create or replace function seal_open(n int) returns boolean language sql stable security definer set search_path = public as
+$$ select phase() = 'utana' or coalesce((st()->'seals'->(n - 1)->>'open')::boolean, false) $$;
+
+-- a kitöltés lépése melyik pecsét alatt nyílik (az 5. lépés a 6., a 6. lépés az 5. pecsét)
+create or replace function fill_seal(k text) returns int language sql immutable as
+$$ select case k when '1' then 1 when '2' then 2 when '3' then 3 when '5' then 6 when '6' then 5 when '7' then 7 else 99 end $$;
+
+create or replace function can_fill() returns boolean language sql stable security definer set search_path = public as
+$$ select has_prefill() and (phase() = 'kitoltes' or coalesce((st()->'reopen'->>me())::boolean, false)) $$;
+
+-- hányadik (0-tól) nem üres üzenet ez a címzett borítékjában, a feladók sorrendjében
+create or replace function kudos_rank(p_from text, p_to text) returns int language sql stable security definer set search_path = public as
+$$ select count(*)::int from docs d join people s on s.id = d.owner
+   where d.kind = 'kudos' and d.key = p_to and btrim(coalesce(d.data->>'text', '')) <> ''
+     and s.ord < (select ord from people where id = p_from) $$;
+
+-- ---------- olvasási szabály ----------
+create or replace function can_read(k text, o text, ky text) returns boolean language sql stable security definer set search_path = public as
+$$ select me() is not null and case k
+     when 'state'  then true
+     when 'fill'   then o = me() or seal_open(fill_seal(ky))
+     when 'kudos'  then o = me()
+                     or (phase() = 'nap' and seal_open(4) and kudos_rank(o, ky) < coalesce((st()->'env'->>ky)::int, 0))
+                     or (phase() = 'utana' and ky = me())
+     when 'tip'    then o = me() or coalesce((st()->'guess'->'shown'->>ky)::boolean, false)
+     when 'vote'   then o = me() or st()->>'vote' = 'closed' or phase() = 'utana'
+     when 'claim'  then o = me() or coalesce((st()->>'marketShown')::boolean, false) or phase() = 'utana'
+     when 'letter' then o = me()
+     when 'mark'   then true
+     when 'cvote'  then true
+     when 'word'   then true
+     when 'card'   then true
+     when 'obj'    then true
+     when 'fcard'  then true
+     else false end $$;
+
+-- ---------- írási szabály ----------
+create or replace function can_write(k text, o text, ky text) returns boolean language sql stable security definer set search_path = public as
+$$ select me() is not null and case k
+     when 'state'  then is_host()
+     when 'fill'   then o = me() and can_fill() and not seal_open(fill_seal(ky))
+     when 'kudos'  then o = me() and can_fill() and not seal_open(4)
+     when 'tip'    then o = me() and phase() = 'nap' and not coalesce((st()->'guess'->'shown'->>ky)::boolean, false)
+     when 'vote'   then o = me() and has_prefill() and phase() = 'nap' and st()->>'vote' = 'vote'
+     when 'claim'  then o = me() and phase() = 'nap'
+     when 'mark'   then o = me() and phase() = 'nap'
+     when 'cvote'  then o = me() and phase() = 'nap'
+     when 'word'   then o = me() and phase() = 'nap'
+     when 'letter' then o = me() and phase() = 'nap'
+     when 'card'   then o = '-' and phase() = 'nap'
+     when 'obj'    then o = '-' and phase() = 'nap'
+     when 'fcard'  then o = '-' and phase() = 'nap'
+     else false end $$;
+
+drop policy if exists docs_read on docs;
+drop policy if exists docs_ins on docs;
+drop policy if exists docs_upd on docs;
+drop policy if exists docs_del on docs;
+create policy docs_read on docs for select to authenticated using (can_read(kind, owner, key));
+create policy docs_ins on docs for insert to authenticated with check (can_write(kind, owner, key));
+-- a lepecsételt levél többé nem írható
+create policy docs_upd on docs for update to authenticated
+  using (can_write(kind, owner, key) and not (kind = 'letter' and coalesce((data->>'sealed')::boolean, false)))
+  with check (can_write(kind, owner, key));
+create policy docs_del on docs for delete to authenticated
+  using (can_write(kind, owner, key) and kind in ('card', 'obj', 'tip', 'kudos'));
+
+grant select, insert, update, delete on docs to authenticated;
+revoke all on people, logins from anon, authenticated;
+
+-- ---------- a kliens által hívott függvények ----------
+-- belépőkód beváltása: a bejelentkezett (névtelen) auth felhasználót a személyhez köti
+create or replace function claim(p_code text) returns jsonb language plpgsql security definer set search_path = public as $$
+declare r people;
+begin
+  if auth.uid() is null then raise exception 'Nincs bejelentkezve'; end if;
+  select * into r from people where code = p_code;
+  if not found then return null; end if;
+  insert into logins (uid, person) values (auth.uid(), r.id) on conflict (uid) do update set person = excluded.person, at = now();
+  return jsonb_build_object('id', r.id, 'name', r.name, 'is_host', r.is_host, 'has_prefill', r.has_prefill);
+end $$;
+
+create or replace function whoami() returns jsonb language sql stable security definer set search_path = public as
+$$ select jsonb_build_object('id', id, 'name', name, 'is_host', is_host, 'has_prefill', has_prefill) from people where id = me() $$;
+
+-- névsor kódok nélkül
+create or replace function roster() returns jsonb language sql stable security definer set search_path = public as
+$$ select case when me() is null then null else
+     (select jsonb_agg(jsonb_build_object('id', id, 'name', name, 'is_host', is_host, 'has_prefill', has_prefill) order by ord) from people) end $$;
+
+-- darabszámok tartalom nélkül: ki hol tart, hány köszönet vár, hányan szavaztak stb.
+create or replace function summary() returns jsonb language sql stable security definer set search_path = public as
+$$ select case when me() is null then null else jsonb_build_object(
+     'done', (select coalesce(jsonb_object_agg(p.id,
+                (select count(*) from docs d where d.kind = 'fill' and d.owner = p.id and (d.data->>'done')::boolean)
+              + case when (select count(*) from docs d where d.kind = 'kudos' and d.owner = p.id and btrim(coalesce(d.data->>'text', '')) <> '')
+                          >= (select count(*) from people where has_prefill) - 1 then 1 else 0 end), '{}'::jsonb)
+              from people p where p.has_prefill),
+     'korder', (select coalesce(jsonb_object_agg(p.id,
+                (select coalesce(jsonb_agg(d.owner order by s.ord), '[]'::jsonb) from docs d join people s on s.id = d.owner
+                  where d.kind = 'kudos' and d.key = p.id and btrim(coalesce(d.data->>'text', '')) <> '')), '{}'::jsonb)
+              from people p where p.has_prefill),
+     'voted', (select count(*) from docs d where d.kind = 'vote'
+                and (select coalesce(sum(value::int), 0) from jsonb_each_text(coalesce(d.data->'v', '{}'::jsonb))) >= 3),
+     'ready', (select count(*) from docs d join people p on p.id = d.owner where d.kind = 'claim'
+                and d.data->>'pair' is not null and d.data->>'fan' is not null
+                and (d.data->>'lead' is not null or p.is_host or not p.has_prefill)),
+     'letters', (select count(*) from docs d where d.kind = 'letter' and coalesce((d.data->>'sealed')::boolean, false)),
+     'tips', (select coalesce(jsonb_object_agg(key, n), '{}'::jsonb) from (select key, count(*) n from docs where kind = 'tip' group by key) t)
+   ) end $$;
+
+revoke execute on all functions in schema public from public, anon;
+grant execute on all functions in schema public to authenticated;
+
+-- élő frissítés: a docs tábla változásait a kliensek megkapják (az olvasási szabály itt is érvényes)
+do $$ begin
+  alter publication supabase_realtime add table docs;
+exception when others then null; end $$;

@@ -1,0 +1,115 @@
+"""Végigkattintás demó módban, két böngészőfülön (házigazda + résztvevő).
+Futtatás a repó gyökeréből:  python3 tests/e2e.py
+Kell hozzá: pip install playwright  (és egy Chrome/Chromium; a CHROME környezeti változóval megadható az útja)."""
+import os, sys, threading, http.server, functools, time
+from playwright.sync_api import sync_playwright
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SHOTS = os.environ.get('SHOTS')
+class Q(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+h = functools.partial(Q, directory=ROOT)
+srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), h); threading.Thread(target=srv.serve_forever, daemon=True).start()
+URL = 'http://127.0.0.1:%d/index.html' % srv.server_address[1]
+errs, fails = [], []
+def ok(label, cond):
+    print(('ok   ' if cond else 'HIBA ') + label)
+    if not cond: fails.append(label)
+with sync_playwright() as pw:
+    kw = {'args': ['--no-sandbox']}
+    if os.environ.get('CHROME') or os.path.exists('/usr/bin/google-chrome'): kw['executable_path'] = os.environ.get('CHROME', '/usr/bin/google-chrome')
+    br = pw.chromium.launch(**kw)
+    ctx = br.new_context(viewport={'width': 1440, 'height': 900}, reduced_motion='reduce')
+    ctx.route('**/fonts.googleapis.com/**', lambda r: r.abort()); ctx.route('**/fonts.gstatic.com/**', lambda r: r.abort())
+    def page(who):
+        p = ctx.new_page(); p.on('pageerror', lambda e: errs.append(who + ': ' + str(e))); p.on('console', lambda m: errs.append(who + ': ' + m.text) if m.type == 'error' and 'ERR_FAILED' not in m.text else None)
+        p.goto(URL); p.wait_for_selector('#me'); p.select_option('#me', label=who); p.wait_for_timeout(300); return p
+    def go(p, v): p.evaluate("v => location.hash = '#' + v", v); p.wait_for_timeout(250)
+    def yes(p): p.click('[data-modal=yes]'); p.wait_for_timeout(500)
+    def txt(p): return p.inner_text('#app')
+    host = page('Stefanie'); host.click('[data-act=reset]'); yes(host)
+    cs = page('Csani')
+
+    # --- kitöltés fázis ---
+    go(cs, 'kitoltes'); cs.fill('.qline input[type=text] >> nth=0', 'Tesztelt tétel 123'); cs.wait_for_timeout(1200)
+    ok('a mentés jelzése megjelenik', 'Mentve' in cs.inner_text('#saved'))
+    cs.reload(); cs.wait_for_selector('#me'); go(cs, 'kitoltes')
+    ok('újratöltés után megmarad a beírt szöveg', cs.input_value('.qline input[type=text] >> nth=0') == 'Tesztelt tétel 123')
+    go(cs, 'ev-fal'); ok('zárt pecsét: az Év-fal zárva', 'még zárva van' in txt(cs))
+    seen = cs.evaluate("async () => (await BE.load()).docs.filter(d => d.kind === 'fill' && d.owner !== 'csani').length")
+    ok('kitöltéskor más válasza az adatrétegből sem jön le', seen == 0)
+    go(host, 'hazigazda'); ok('házigazda: csak darabszámok', '7 / 7' in txt(host) and 'Tesztelt' not in txt(host))
+    ok('a házigazda sem kapja meg mások kitöltését', host.evaluate("async () => (await BE.load()).docs.filter(d => (d.kind === 'fill' || d.kind === 'kudos') && d.owner !== 'stefanie').length") == 0)
+    beni = page('Beni'); ok('Beni: nincs kitöltése, de be van léptetve', 'nincs előzetes kitöltésed' in txt(beni)); go(beni, 'kitoltes'); ok('Beni: a kitöltés nézet elmagyarázza', 'Találkozunk a napon' in txt(beni))
+
+    # --- lezárás, a nap indítása ---
+    host.click('[data-act=phase][data-v=lezarva]'); yes(host)
+    go(cs, 'kitoltes'); cs.wait_for_timeout(400); ok('lezárás után a mezők nem írhatók', cs.is_disabled('.qline input[type=text] >> nth=0'))
+    host.click('[data-act=phase][data-v=nap]'); yes(host)
+    # --- 1. pecsét ---
+    host.click('[data-act=block][data-v="1"]'); host.click('[data-act=seal][data-v="1"]'); yes(host); host.wait_for_timeout(600)
+    ok('házigazda: a pecsét után az Év-falra kerül', host.evaluate('location.hash') == '#ev-fal' and 'Tesztelt tétel 123' in txt(host))
+    go(cs, 'kezdolap'); cs.wait_for_timeout(900); go(cs, 'ev-fal'); ok('résztvevő: megnyílt az Év-fal', 'Tesztelt tétel 123' in txt(cs))
+    cs.click('[data-act=mk] >> nth=0'); cs.wait_for_timeout(500)
+    go(cs, 'kitalalod'); ok('a 2. pecsét még zárva', 'még zárva van' in txt(cs))
+    # --- 2. pecsét: kitalálod ---
+    go(host, 'hazigazda'); host.click('[data-act=block][data-v="3"]'); host.click('[data-act=seal][data-v="2"]'); yes(host); host.wait_for_timeout(500)
+    go(cs, 'kitalalod'); cs.wait_for_timeout(600)
+    if cs.locator('[data-act=tip]').count(): cs.click('[data-act=tip] >> nth=0'); cs.wait_for_timeout(400)
+    hid = host.evaluate("async () => (await BE.load()).docs.filter(d => d.kind === 'tip' && d.owner !== 'stefanie').length")
+    ok('leleplezés előtt más tippje nem jön le', hid == 0)
+    host.click('[data-act=reveal]'); host.wait_for_timeout(500); ok('leleplezés: név és feladat látszik', 'kedvence:' in txt(host))
+    # --- 3. pecsét: szavazás ---
+    go(host, 'hazigazda'); host.click('[data-act=seal][data-v="3"]'); yes(host); host.wait_for_timeout(400)
+    host.click('[data-act=vote-open]'); host.wait_for_timeout(500)
+    go(cs, 'kozos-siker'); cs.wait_for_timeout(500)
+    cs.click('[data-act=unvote]:not([disabled]) >> nth=0'); cs.wait_for_timeout(400); ok('pont visszavehető', '1 pontod maradt' in txt(cs))
+    cs.click('[data-act=vote]:not([disabled]) >> nth=0'); cs.wait_for_timeout(400); ok('három pont után elfogy', '0 pontod maradt' in txt(cs) and cs.locator('[data-act=vote]:not([disabled])').count() == 0)
+    go(beni, 'kozos-siker'); beni.wait_for_timeout(400); ok('Beni nem szavaz a közös sikerről', beni.is_disabled('[data-act=vote] >> nth=0'))
+    ok('szavazás közben más szavazata nem jön le', host.evaluate("async () => (await BE.load()).docs.filter(d => d.kind === 'vote' && d.owner !== 'stefanie').length") == 0)
+    host.click('[data-act=vote-close]'); yes(host); ok('lezárás után eredmény', 'Végeredmény' in txt(host))
+    # --- 4. pecsét: köszönetek ---
+    go(host, 'hazigazda'); host.click('[data-act=block][data-v="4"]'); host.click('[data-act=seal][data-v="4"]'); yes(host); host.wait_for_timeout(500)
+    ok('4. pecsét után, léptetés előtt egy köszönet sem jön le a résztvevőnek', cs.evaluate("async () => (await BE.load()).docs.filter(d => d.kind === 'kudos' && d.owner !== 'csani').length") == 0)
+    host.click('.env >> nth=3'); host.wait_for_timeout(300); host.click('[data-act=env-next]'); host.wait_for_timeout(700)
+    ok('házigazda: az első üzenet megjelenik szöveggel', host.locator('.kq blockquote').count() == 1 and '…' not in host.inner_text('.kq blockquote'))
+    go(cs, 'koszonetfal'); cs.wait_for_timeout(700); ok('résztvevő: ugyanazt a borítékot látja', 'Csani borítékja' in txt(cs) and cs.locator('.kq').count() == 1)
+    ok('csak a megnyitott üzenet jön le', cs.evaluate("async () => (await BE.load()).docs.filter(d => d.kind === 'kudos' && d.key === 'csani').length") == 1)
+    host.keyboard.press('ArrowRight'); host.wait_for_timeout(500); ok('a → billentyű léptet', host.locator('.dots i.on').count() == 2)
+    # --- 5–7. pecsét, kérés-lap ---
+    go(host, 'hazigazda'); host.click('[data-act=block][data-v="6"]')
+    for n in (5, 6): host.click('[data-act=seal][data-v="%d"]' % n); yes(host); host.wait_for_timeout(300); go(host, 'hazigazda')
+    host.click('[data-act=block][data-v="7"]'); host.click('[data-act=seal][data-v="7"]'); yes(host); host.wait_for_timeout(400)
+    go(cs, 'keres-lap'); cs.wait_for_timeout(500); cs.click('[data-act=kl][data-v=asztalok]'); cs.fill('form[data-t=A] input', 'Új kártya Csanitól'); cs.click('form[data-t=A] button'); cs.wait_for_timeout(500)
+    cs.click('[data-act=star] >> nth=0'); cs.wait_for_timeout(500)
+    host.click('[data-act=kl][data-v=asztalok]'); host.wait_for_timeout(500); ok('a másik fülön megjelenik az új kártya', 'Új kártya Csanitól' in txt(host))
+    host.click('[data-act=kl][data-v=lap]'); host.click('[data-act=to-sheet] >> nth=0'); host.wait_for_timeout(500)
+    cs.click('[data-act=kl][data-v=lap]'); cs.wait_for_timeout(500); ok('a Kérés-lap sora a résztvevőnél is megjelenik', cs.locator('textarea[data-sh=req]').count() == 1)
+    # --- piactér, levél ---
+    go(cs, 'piacter'); cs.wait_for_timeout(300); ok('felfedés előtt más zsetonja nem jön le', cs.evaluate("async () => (await BE.load()).docs.filter(d => d.kind === 'claim' && d.owner !== 'csani').length") == 0)
+    go(beni, 'piacter'); beni.wait_for_timeout(400); ok('Beni nem tehet „vezetném” zsetont', beni.is_disabled('[data-act=claim][data-k=lead] >> nth=0') and not beni.is_disabled('[data-act=claim][data-k=pair] >> nth=0'))
+    go(host, 'piacter'); host.click('[data-act=market-show]'); yes(host); cs.wait_for_timeout(600); ok('felfedés után látszanak a zsetonok', 'rejtve' not in txt(cs))
+    go(cs, 'level'); cs.fill('#letter', 'Kedves jövőbeli én, ez egy tesztlevél.'); cs.wait_for_timeout(900); cs.click('[data-act=letter-seal]'); yes(cs)
+    ok('a levél lepecsételve', 'Lepecsételve' in txt(cs))
+    ok('a házigazda nem kapja meg más levelét', host.evaluate("async () => (await BE.load()).docs.filter(d => d.kind === 'letter' && d.owner !== 'stefanie').length") == 0)
+    go(cs, 'egy-szo'); cs.fill('#word-b', 'lendület'); cs.keyboard.press('Tab'); cs.wait_for_timeout(900); go(host, 'egy-szo'); host.wait_for_timeout(300); ok('az „egy szó” a másik fülön is megjelenik', 'lendület' in txt(host))
+    # --- a nap lezárása ---
+    go(host, 'hazigazda'); host.click('[data-act=phase][data-v=utana]'); yes(host)
+    go(host, 'osszefoglalo'); ok('összefoglaló elkészül', 'A nap egy oldalon' in txt(host))
+    go(cs, 'koszonetfal'); cs.wait_for_timeout(700)
+    ok('a nap után a címzett a teljes lapját kapja meg', cs.evaluate("async () => (await BE.load()).docs.filter(d => d.kind === 'kudos' && d.key === 'csani').length") == 7)
+    ok('más borítékja a nap után nem jön le', cs.evaluate("async () => (await BE.load()).docs.filter(d => d.kind === 'kudos' && d.key !== 'csani' && d.owner !== 'csani').length") == 0)
+    # --- minden nézet, mobil szélesség ---
+    m = br.new_context(viewport={'width': 390, 'height': 800}, reduced_motion='reduce'); mp = m.new_page(); mp.on('pageerror', lambda e: errs.append('mobil: ' + str(e)))
+    mp.goto(URL); mp.wait_for_selector('#me'); mp.select_option('#me', label='Stefanie'); mp.wait_for_timeout(300); mp.click('[data-act=dphase][data-v=utana]'); mp.wait_for_timeout(400)
+    for v in ['kezdolap','kitoltes','egy-szo','ev-fal','kitalalod','kozos-siker','koszonetfal','cimlap','fokuszterkep','keres-lap','piacter','level','osszefoglalo','hazigazda']:
+        mp.evaluate("v => location.hash = '#' + v", v); mp.wait_for_timeout(200)
+        w = mp.evaluate('document.documentElement.scrollWidth')
+        ok('mobil, nincs vízszintes görgetés: ' + v, w <= 392)
+        if SHOTS and v in ('kezdolap', 'koszonetfal'): mp.screenshot(path=os.path.join(SHOTS, 'm_' + v + '.png'))
+    if SHOTS:
+        for p, n in ((host, 'host_osszefoglalo'), (cs, 'csani_koszonet')): p.screenshot(path=os.path.join(SHOTS, n + '.png'))
+        go(host, 'hazigazda'); host.screenshot(path=os.path.join(SHOTS, 'host.png'), full_page=True)
+    br.close()
+print('JS-hibák:', errs)
+print('SIKERTELEN: %d' % len(fails) if fails or errs else 'MINDEN LÉPÉS SIKERES')
+sys.exit(1 if fails or errs else 0)
