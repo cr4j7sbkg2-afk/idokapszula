@@ -110,6 +110,24 @@ $$ select me() is not null and case k
      when 'fcard'  then o = '-' and phase() = 'nap'
      else false end $$;
 
+-- a fő műhely kártyáinak szerzője mindig a beküldő személy, és utólag nem írható át (más nevében nem lehet kártyát írni)
+create or replace function card_author() returns trigger language plpgsql security definer set search_path = public as $$
+begin
+  if new.kind = 'card' and me() is not null then
+    if tg_op = 'INSERT' then new.data = jsonb_set(new.data, '{by}', to_jsonb(me()));
+    else new.data = jsonb_set(new.data, '{by}', coalesce(old.data->'by', 'null'::jsonb)); end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists docs_card_author on docs;
+create trigger docs_card_author before insert or update on docs for each row execute function card_author();
+
+-- szavazat: személyenként összesen legfeljebb három, csak egész számokkal
+create or replace function vote_ok(k text, d jsonb) returns boolean language sql immutable as
+$$ select k <> 'vote' or (jsonb_typeof(coalesce(d->'v', '{}'::jsonb)) = 'object' and
+     (select coalesce(sum(case when jsonb_typeof(value) = 'number' and (value::text) ~ '^[0-3]$' then (value::text)::int else 99 end), 0)
+        from jsonb_each(case when jsonb_typeof(d->'v') = 'object' then d->'v' else '{}'::jsonb end)) <= 3) $$;
+
 drop policy if exists docs_read on docs;
 drop policy if exists docs_ins on docs;
 drop policy if exists docs_upd on docs;
@@ -118,11 +136,11 @@ create policy docs_read on docs for select to authenticated using (can_read(kind
 -- formai korlát minden írásra: szabályos kulcs és legfeljebb ~100 kB egy dokumentum (a tartalom alakját a kliens tisztítja, lásd app.js cleanDocs)
 create or replace function doc_ok(ky text, d jsonb) returns boolean language sql immutable as
 $$ select ky ~ '^[A-Za-z0-9_-]{1,40}$' and octet_length(d::text) <= 100000 $$;
-create policy docs_ins on docs for insert to authenticated with check (can_write(kind, owner, key) and doc_ok(key, data));
+create policy docs_ins on docs for insert to authenticated with check (can_write(kind, owner, key) and doc_ok(key, data) and vote_ok(kind, data));
 -- a lepecsételt levél többé nem írható
 create policy docs_upd on docs for update to authenticated
   using (can_write(kind, owner, key) and not (kind = 'letter' and coalesce((data->>'sealed')::boolean, false)))
-  with check (can_write(kind, owner, key) and doc_ok(key, data));
+  with check (can_write(kind, owner, key) and doc_ok(key, data) and vote_ok(kind, data));
 create policy docs_del on docs for delete to authenticated
   using (can_write(kind, owner, key) and kind in ('card', 'obj', 'tip', 'kudos'));
 
@@ -172,7 +190,9 @@ $$ select case when me() is null then null else jsonb_build_object(
                 and d.data->>'pair' is not null and d.data->>'fan' is not null
                 and (d.data->>'lead' is not null or p.is_host or not p.has_prefill)),
      'letters', (select count(*) from docs d where d.kind = 'letter' and coalesce((d.data->>'sealed')::boolean, false)),
-     'tips', (select coalesce(jsonb_object_agg(key, n), '{}'::jsonb) from (select key, count(*) n from docs where kind = 'tip' group by key) t)
+     'tips', (select coalesce(jsonb_object_agg(key, n), '{}'::jsonb) from (select key, count(*) n from docs where kind = 'tip' group by key) t),
+     -- hány eszközről lépett be egy-egy ember: csak a házigazda látja (kiszivárgott link észrevételéhez)
+     'devices', case when is_host() then (select coalesce(jsonb_object_agg(person, n), '{}'::jsonb) from (select person, count(*) n from logins group by person) l) else null end
    ) end $$;
 
 -- A kliens csak ezt a néhány függvényt hívhatja. A belső segédfüggvények (st, phase, seal_open, kudos_rank, me stb.)
@@ -180,7 +200,7 @@ $$ select case when me() is null then null else jsonb_build_object(
 -- (belépőkód nélkül is), kiolvashatná velük a közös állapotot vagy azt, hogy ki kinek írt köszönetet.
 revoke execute on all functions in schema public from public, anon, authenticated;
 grant execute on function claim(text), leave(), whoami(), roster(), summary(),
-  can_read(text, text, text), can_write(text, text, text), doc_ok(text, jsonb) to authenticated;
+  can_read(text, text, text), can_write(text, text, text), doc_ok(text, jsonb), vote_ok(text, jsonb) to authenticated;
 
 -- élő frissítés: a docs tábla változásait a kliensek megkapják (az olvasási szabály itt is érvényes)
 do $$ begin

@@ -65,6 +65,7 @@ window.Backend = (function () {
         });
         all().filter(r => r.kind === 'tip').forEach(r => { tips[r.key] = (tips[r.key] || 0) + 1; });
         return {
+          devices: null,
           done, korder: (P(m) && P(m).is_host) || phase() === 'nap' || phase() === 'utana' ? korder : {}, tips,   /* ki kinek írt: a nap előtt csak a házigazda látja */
           voted: all().filter(r => r.kind === 'vote' && Object.values(r.data.v || {}).reduce((a, b) => a + b, 0) >= 3).length,
           ready: all().filter(r => r.kind === 'claim' && r.data.pair != null && r.data.fan != null && (r.data.lead != null || P(r.owner).is_host || !P(r.owner).has_prefill)).length,

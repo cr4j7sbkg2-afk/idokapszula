@@ -240,6 +240,7 @@ Ettől lesz az app megbízható a napon, amikor nincs második esély.
 - Az `index.html` tartalombiztonsági szabálya (CSP) csak saját szkriptet enged, beágyazott eseménykezelőt nem, és hálózati kapcsolatot csak a Supabase felé. Ezért beágyazott `<script>` és `on…=` attribútum nem használható.
 - Más résztvevő sora nem megbízható bemenet: a `build()` előtt a `cleanDocs()` minden mezőt a várt típusra és értékkészletre szorít. Új mező felvételekor a `CLEAN` táblát is bővíteni kell, különben a mező kimarad.
 - A kliens csak a `claim`, `leave`, `whoami`, `roster`, `summary` függvényt hívhatja (és a szabályok a `can_read`, `can_write`, `doc_ok` függvényt); a belső segédfüggvények közvetlenül nem hívhatók, mert RLS nélkül adnák ki a közös állapotot. Új, kliensből hívott függvényt a séma végén külön kell engedélyezni.
+- A kártya szerzőjét az adatbázis állítja be a beküldő személyre, és utólag nem írható át (`card_author`). Szavazatból személyenként legfeljebb három írható (`vote_ok`). A házigazda az ellenőrző táblában látja, ki hány eszközről lépett be (`summary().devices`).
 - A közös állapotot is tisztítja a kliens (`cleanState`); szavazatból személyenként legfeljebb három számít. Kiürített köszönetet a kliens nem töröl, hanem üresre ír.
 - Az adatbázis minden írásnál ellenőrzi a kulcs formátumát és a dokumentum méretét (`doc_ok`). Azt, hogy ki kinek írt köszönetet, a nap előtt csak a házigazda kapja meg (`summary()`).
 - A `config.js`-ben csak a projekt címe és a publikus kulcsa áll. A `service_role` kulcs soha nem kerül a repóba.

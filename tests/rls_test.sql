@@ -28,8 +28,9 @@ end $$;
 grant execute on function t_as(text), t_eq(text, bigint, bigint), t_fails(text, text) to authenticated;
 
 -- ===== 0. Belépőkód nélküli (csak névtelenül bejelentkezett) hívó semmit nem ér el =====
-set role authenticated;
-select set_config('request.jwt.claim.sub', '99999999-9999-9999-9999-999999999999', false);
+begin;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', '99999999-9999-9999-9999-999999999999', true);
 select t_eq('kód nélküli hívó nem lát egy sort sem', (select count(*) from docs), 0);
 select t_eq('kód nélküli hívó nem kap névsort', (select count(*) from (select roster() r) x where r is not null), 0);
 select t_eq('kód nélküli hívó nem kap összesítőt', (select count(*) from (select summary() r) x where r is not null), 0);
@@ -39,7 +40,7 @@ select t_fails('a köszönet-sorrend segédfüggvénye közvetlenül nem hívhat
 select t_fails('a személyazonosító segédfüggvény közvetlenül nem hívható', 'select me()');
 select t_fails('a névsor táblája közvetlenül nem olvasható', 'select code from people');
 select t_fails('kód nélküli hívó nem írhat', $q$insert into docs (kind, owner, key, data) values ('card', '-', 'x1', '{}')$q$);
-reset role;
+commit;
 
 -- ===== 1. Kitöltés fázis: mindenki csak a sajátját látja és írja =====
 begin;
@@ -211,11 +212,32 @@ select t_eq('a névsor kódok nélkül 10 fő', jsonb_array_length(roster())::bi
 select t_fails('a people tábla közvetlenül nem olvasható', $q$select code from people$q$);
 commit;
 
--- kilépés: az eszköz elveszti a hozzáférést
-set role authenticated;
+-- kártya szerzője nem hamisítható, szavazatból legfeljebb három adható, eszközszámot csak a házigazda lát
+begin;
+update docs set data = jsonb_set(data, '{phase}', '"nap"') || '{"vote":"vote"}'::jsonb where kind = 'state';
+set local role authenticated;
 select t_as('csani');
+insert into docs (kind, owner, key, data) values ('card', '-', 'Azz1', '{"t":"A","text":"Csani kártyája","by":"balazs","star":false,"ts":1}');
+select t_eq('új kártya szerzője a beküldő, akármit küld a kliens', (select count(*) from docs where kind = 'card' and key = 'Azz1' and data->>'by' = 'csani'), 1);
+select t_as('judit');
+update docs set data = '{"t":"A","text":"átírva","by":"judit","star":false,"ts":1}' where kind = 'card' and key = 'Azz1';
+select t_eq('a kártya szerzője utólag sem írható át', (select count(*) from docs where kind = 'card' and key = 'Azz1' and data->>'by' = 'csani' and data->>'text' = 'átírva'), 1);
+select t_fails('háromnál több szavazat nem adható le', $q$insert into docs (kind, owner, key, data) values ('vote', 'judit', 'main', '{"v":{"s_csani":3,"s_petra":1}}') on conflict (kind, owner, key) do update set data = excluded.data$q$);
+select t_fails('nem egész szavazat nem adható le', $q$insert into docs (kind, owner, key, data) values ('vote', 'judit', 'main', '{"v":{"s_csani":"3"}}') on conflict (kind, owner, key) do update set data = excluded.data$q$);
+insert into docs (kind, owner, key, data) values ('vote', 'judit', 'main', '{"v":{"s_csani":2,"s_petra":1}}') on conflict (kind, owner, key) do update set data = excluded.data;
+select t_eq('három szavazat leadható', (select count(*) from docs where kind = 'vote' and owner = 'judit' and data->'v'->>'s_csani' = '2'), 1);
+select t_eq('eszközszámot a résztvevő nem kap', (select count(*) from (select summary()->'devices' d) x where jsonb_typeof(d) = 'object'), 0);
+select t_as('stefanie');
+select t_eq('eszközszámot a házigazda lát', (select count(*) from jsonb_object_keys(summary()->'devices')), 10);
+commit;
+
+-- kilépés: az eszköz elveszti a hozzáférést
+begin;
+set local role authenticated;
+select t_as('csani');
+select t_eq('kilépés előtt az eszköz lát sorokat', (select (count(*) > 0)::int from docs), 1);
 select leave();
 select t_eq('kilépés után az eszköz nem lát semmit', (select count(*) from docs), 0);
-reset role;
+commit;
 
 \echo MINDEN TESZT SIKERES
