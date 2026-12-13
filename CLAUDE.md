@@ -14,6 +14,8 @@ Statikus webapp (GitHub Pages) Supabase-adatbázissal. Build lépés nincs. A fe
 - Pecsét feltörése előtt senki, a házigazda sem kaphat meg más válaszát az adatbázisból. Elrejteni a felületen nem elég.
 - A levelet csak a szerzője olvashatja. A köszöneteket a nap után csak a címzett.
 - Felhasználói szöveg ne kerüljön `console.log`-ba vagy hibaüzenetbe.
+- Más résztvevő sora nem megbízható: új adatmezőt az `app.js` `CLEAN` táblájába is vegyél fel, és attribútumba csak tisztított értéket írj.
+- Beágyazott `<script>` és `on…=` eseménykezelő nem használható (az `index.html` CSP-je tiltja); külső forrásból ne tölts be semmit.
 - A `service_role` kulcs és a belépőkódok ne kerüljenek a repóba.
 - Az `index.html` stílusa az InnovationHUB vonaltérkép-arculat: színt csak a meglévő CSS-változókkal adj meg, és világos, sötét módban is nézd meg.
 

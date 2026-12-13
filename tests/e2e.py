@@ -52,6 +52,22 @@ with sync_playwright() as pw:
     seen = cs.evaluate("async () => (await BE.load()).docs.filter(d => d.kind === 'fill' && d.owner !== 'csani').length")
     ok('kitöltéskor más válasza az adatrétegből sem jön le', seen == 0)
     go(host, 'hazigazda'); ok('házigazda: csak darabszámok', '7 / 7' in txt(host) and 'Tesztelt' not in txt(host))
+    # --- biztonság: más sora nem megbízható, beágyazott kód nem fut ---
+    bad = cs.evaluate("""JSON.stringify(cleanDocs([
+      {kind:'fill', owner:'balazs', key:'1', data:{entries:[{id:'e1', text:'x', focus:'1" onmouseover="x', q:99, with:'nem tömb'}, {id:'e" onclick="x', text:'y'}], redo:'nem tömb'}},
+      {kind:'card', owner:'-', key:'a" onclick="x', data:{t:'A', text:'x'}},
+      {kind:'vote', owner:'balazs', key:'main', data:{v:{s_csani:1e9}}},
+      {kind:'mark', owner:'balazs', key:'main', data:{m:{e1:'nem tömb'}}},
+      {kind:'obj', owner:'-', key:'o1', data:{text:5, role:'x', fate:'<b>'}},
+      {kind:'fill', owner:'nem-letezo', key:'1', data:{}}, {kind:'ismeretlen', owner:'-', key:'x', data:{}}, null]))""")
+    import json as _j; bd = _j.loads(bad)
+    ok('tisztító: hibás típus, azonosító és ismeretlen sor nem jut a felületre', len(bd) == 4 and 'onmouseover' not in bad and 'onclick' not in bad and '1000000000' not in bad
+       and bd[0]['data']['entries'] == [{'id': 'e1', 'text': 'x', 'focus': 0, 'q': 3, 'with': []}] and bd[3]['data'] == {'text': '', 'role': 0, 'fate': None, 'ts': 0})
+    n0 = len(errs)
+    ran = cs.evaluate("""() => new Promise(r => { const d = document.createElement('div'); d.innerHTML = '<img src="data:image/png;base64,AA" onerror="window.__csp=1">'; document.body.appendChild(d); setTimeout(() => { d.remove(); r(window.__csp || 0); }, 400); })""")
+    blocked = [e for e in errs[n0:] if 'Content Security Policy' in e]; del errs[n0:]   # a szándékosan kiváltott tiltás nem hiba
+    ok('tartalombiztonsági szabály: beágyazott eseménykezelő nem fut le', ran == 0 and len(blocked) == 1 and cs.locator('meta[http-equiv="Content-Security-Policy"]').count() == 1)
+    ok('nincs külső erőforrás az oldalon', cs.evaluate("[...document.querySelectorAll('script[src],link[href]')].every(e => !/^https?:/.test(e.getAttribute('src') || e.getAttribute('href')))"))
     # --- sorsoló ---
     ok('sorsolás előtt a résztvevő kezdőlapján nincs sorsolási doboz', (go(cs, 'kezdolap') or True) and cs.locator('#draws').count() == 0)
     for k in ['trio', 'pair', 'tab', 'red']: host.click('[data-act=draw][data-v=%s]' % k); host.wait_for_timeout(250)

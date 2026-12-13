@@ -400,8 +400,49 @@ R.osszefoglalo = () => {
 };
 
 
+/* ---- bejövő sorok tisztítása ----
+   Más résztvevő sora nem megbízható: az adatbázis csak azt ellenőrzi, ki írhat hova, a tartalom alakját nem.
+   Minden mezőt a várt típusra és értékkészletre szorítunk, mielőtt a felületre kerülne; ami nem illik, kimarad. */
+const cT = (v, n) => typeof v === 'string' ? v.slice(0, n || 2000) : '';
+const cN = (v, lo, hi, d) => typeof v === 'number' && Number.isInteger(v) && v >= lo && v <= hi ? v : d;
+const cId = v => typeof v === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(v) ? v : null;
+const cP = v => typeof v === 'string' && ix(v) >= 0 ? v : null;
+const cA = (v, n) => Array.isArray(v) ? v.slice(0, n) : [];
+const cO = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
+const cTs = v => typeof v === 'number' && isFinite(v) && v >= 0 ? v : 0;
+const cMap = (o, n, f) => { const r = {}; Object.keys(cO(o)).slice(0, n).forEach(k => { if (cId(k)) { const v = f(o[k]); if (v != null) r[k] = v; } }); return r; };
+const CLEAN = {
+  fill: (d, key) => key === '1' ? {done:!!d.done, entries:cA(d.entries, 60).map(cO).map(e => ({id:cId(e.id), text:cT(e.text, 300), focus:cN(e.focus, 0, 5, 0), q:cN(e.q, 0, 4, 3), with:cA(e.with, 12).map(cP).filter(Boolean)})).filter(e => e.id), redo:cA(d.redo, 3).map(x => cT(x, 200))}
+    : key === '2' ? {done:!!d.done, favs:cMap(d.favs, 60, v => cT(v, 1000))}
+    : key === '3' ? {done:!!d.done, text:cT(d.text), type:d.type === 'soft' ? 'soft' : 'hard'}
+    : key === '5' ? {done:!!d.done, wishes:cA(d.wishes, 5).map(cO).map(w => ({id:cId(w.id), text:cT(w.text, 300), focus:cN(w.focus, 0, 5, 0), role:w.role === 'lead' ? 'lead' : 'join'}))}
+    : key === '6' ? {done:!!d.done, visions:cA(d.visions, 3).map(x => cT(x, 1000))}
+    : key === '7' ? {done:!!d.done, none:!!d.none, blockers:cA(d.blockers, 3).map(cO).map(b => ({id:cId(b.id), want:cT(b.want, 1000), block:cT(b.block, 1000), result:cT(b.result, 1000)})).filter(b => b.id)}
+    : null,
+  kudos: d => ({text:cT(d.text)}),
+  mark: d => ({m:cMap(d.m, 600, v => [0, 1, 2].filter(i => cA(v, 3).includes(i)))}),
+  vote: d => ({v:cMap(d.v, 20, v => cN(v, 0, 3, null))}),
+  tip: d => ({g:cP(d.g)}),
+  cvote: d => ({ids:cA(d.ids, 60).map(cId).filter(Boolean)}),
+  word: d => ({a:cT(d.a, 24), b:cT(d.b, 24)}),
+  card: d => ({t:TABLES.some(t => t.k === d.t) ? d.t : null, text:cT(d.text, 600), by:d.by == null ? null : cP(d.by), star:!!d.star, ts:cTs(d.ts)}),
+  obj: d => ({text:cT(d.text, 600), role:cN(d.role, 0, ROLES.length - 1, 0), fate:FATES.some(f => f[0] === d.fate) ? d.fate : null, ts:cTs(d.ts)}),
+  claim: d => ({lead:cN(d.lead, 0, POINTS.length - 1, null), pair:cN(d.pair, 0, POINTS.length - 1, null), fan:cN(d.fan, 0, POINTS.length - 1, null)}),
+  fcard: d => ({how:cT(d.how), first:cT(d.first), sign:cT(d.sign), need:cT(d.need), not:cT(d.not)}),
+  letter: d => ({text:cT(d.text, 20000), sealed:!!d.sealed})
+};
+function cleanDocs(docs) {
+  return cA(docs, 5000).map(d => {
+    if (!d || typeof d.kind !== 'string') return null;
+    if (d.kind === 'state') return d.owner === '-' && d.key === 'main' ? {kind:'state', owner:'-', key:'main', data:cO(d.data)} : null;   /* csak a házigazda írhatja */
+    const f = CLEAN[d.kind]; if (!f || !cId(d.key) || !(d.owner === '-' || cP(d.owner))) return null;
+    const data = f(cO(d.data), d.key); return data ? {kind:d.kind, owner:d.owner, key:d.key, data} : null;
+  }).filter(Boolean);
+}
+
 /* ---- a szerver dokumentumaiból az S állapot ---- */
 function build(docs, prev) {
+  docs = cleanDocs(docs);
   const D = {}; docs.forEach(d => { (D[d.kind] = D[d.kind] || []).push(d); });
   const one = (k, o, key) => { const r = (D[k] || []).find(d => d.owner === o && d.key === key); return r ? r.data : null; };
   const st = Object.assign(Backend.initialState(), one('state', '-', 'main') || {}), me = ix(ME.id), pf = PF();
@@ -419,7 +460,7 @@ function build(docs, prev) {
   });
   (D.mark || []).forEach(d => { const p = ix(d.owner); Object.keys(d.data.m || {}).forEach(eid => { const e = entries.find(x => x.id === eid); if (e) d.data.m[eid].forEach(mi => e.mk[mi].push(p)); }); });
   (D.vote || []).forEach(d => { const p = ix(d.owner); Object.keys(d.data.v || {}).forEach(sid => { const s = succ.find(x => x.id === sid); if (s) for (let i = 0; i < d.data.v[sid]; i++) s.votes.push(p); }); });
-  const tips = {}; (D.tip || []).forEach(d => { tips[d.key + '_' + ix(d.owner)] = ix(d.data.g); });
+  const tips = {}; (D.tip || []).forEach(d => { if (d.data.g) tips[d.key + '_' + ix(d.owner)] = ix(d.data.g); });
   const tables = {}; TABLES.forEach(t => tables[t.k] = []);
   (D.card || []).slice().sort((a, b) => (a.data.ts || 0) - (b.data.ts || 0) || (a.key < b.key ? -1 : 1)).forEach(d => { if (tables[d.data.t]) tables[d.data.t].push({id:d.key, text:d.data.text || '', by:d.data.by == null ? null : ix(d.data.by), star:!!d.data.star, ts:d.data.ts || 0, votes:[]}); });
   (D.cvote || []).forEach(d => { const p = ix(d.owner); (d.data.ids || []).forEach(cid => TABLES.forEach(t => { const c = tables[t.k].find(x => x.id === cid); if (c) c.votes.push(p); })); });

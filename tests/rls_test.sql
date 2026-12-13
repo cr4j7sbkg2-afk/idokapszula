@@ -51,6 +51,10 @@ select t_eq('a házigazda sem látja mások kitöltését', (select count(*) fro
 select t_eq('a házigazda sem látja a neki írt köszönetet', (select count(*) from docs where kind = 'kudos'), 0);
 select t_eq('összesítő: Balázs 3 kész lépés', (summary()->'done'->>'balazs')::bigint, 3);
 select t_eq('összesítő: Stefanie 2 köszönetet kap', jsonb_array_length(summary()->'korder'->'stefanie')::bigint, 2);
+select t_as('csani');
+select t_eq('a nap előtt a résztvevő nem látja, ki kinek írt köszönetet', (select count(*) from jsonb_object_keys(summary()->'korder')), 0);
+select t_fails('szabálytalan kulcsú sor nem írható', $q$insert into docs (kind, owner, key, data) values ('fill', 'csani', '1" onmouseover="x', '{}')$q$);
+select t_fails('túl nagy dokumentum nem írható', $q$update docs set data = jsonb_build_object('done', true, 'entries', '[]'::jsonb, 'x', repeat('a', 120000)) where kind = 'fill' and owner = 'csani' and key = '1'$q$);
 select t_as('beni');
 select t_fails('előzetes kitöltés nélküli személy nem tölthet ki', $q$insert into docs (kind, owner, key, data) values ('fill', 'beni', '1', '{}')$q$);
 reset role;

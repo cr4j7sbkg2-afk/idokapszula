@@ -115,11 +115,14 @@ drop policy if exists docs_ins on docs;
 drop policy if exists docs_upd on docs;
 drop policy if exists docs_del on docs;
 create policy docs_read on docs for select to authenticated using (can_read(kind, owner, key));
-create policy docs_ins on docs for insert to authenticated with check (can_write(kind, owner, key));
+-- formai korlát minden írásra: szabályos kulcs és legfeljebb ~100 kB egy dokumentum (a tartalom alakját a kliens tisztítja, lásd app.js cleanDocs)
+create or replace function doc_ok(ky text, d jsonb) returns boolean language sql immutable as
+$$ select ky ~ '^[A-Za-z0-9_-]{1,40}$' and octet_length(d::text) <= 100000 $$;
+create policy docs_ins on docs for insert to authenticated with check (can_write(kind, owner, key) and doc_ok(key, data));
 -- a lepecsételt levél többé nem írható
 create policy docs_upd on docs for update to authenticated
   using (can_write(kind, owner, key) and not (kind = 'letter' and coalesce((data->>'sealed')::boolean, false)))
-  with check (can_write(kind, owner, key));
+  with check (can_write(kind, owner, key) and doc_ok(key, data));
 create policy docs_del on docs for delete to authenticated
   using (can_write(kind, owner, key) and kind in ('card', 'obj', 'tip', 'kudos'));
 
@@ -154,10 +157,11 @@ $$ select case when me() is null then null else jsonb_build_object(
               + case when (select count(*) from docs d where d.kind = 'kudos' and d.owner = p.id and btrim(coalesce(d.data->>'text', '')) <> '')
                           >= (select count(*) from people where has_prefill) - 1 then 1 else 0 end), '{}'::jsonb)
               from people p where p.has_prefill),
-     'korder', (select coalesce(jsonb_object_agg(p.id,
+     -- ki kinek írt köszönetet: a nap előtt csak a házigazda látja (a többieknek ez is árulkodó lenne)
+     'korder', case when not (is_host() or phase() in ('nap', 'utana')) then '{}'::jsonb else (select coalesce(jsonb_object_agg(p.id,
                 (select coalesce(jsonb_agg(d.owner order by s.ord), '[]'::jsonb) from docs d join people s on s.id = d.owner
                   where d.kind = 'kudos' and d.key = p.id and btrim(coalesce(d.data->>'text', '')) <> '')), '{}'::jsonb)
-              from people p where p.has_prefill),
+              from people p where p.has_prefill) end,
      'voted', (select count(*) from docs d where d.kind = 'vote'
                 and (select coalesce(sum(value::int), 0) from jsonb_each_text(coalesce(d.data->'v', '{}'::jsonb))) >= 3),
      'ready', (select count(*) from docs d join people p on p.id = d.owner where d.kind = 'claim'

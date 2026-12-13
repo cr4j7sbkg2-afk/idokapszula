@@ -56,7 +56,7 @@ window.Backend = (function () {
           default: return false;
         }
       },
-      summary() {
+      summary(m) {
         const pre = people.filter(p => p.has_prefill), done = {}, korder = {}, tips = {};
         pre.forEach(p => {
           const k = all().filter(r => r.kind === 'kudos' && r.owner === p.id && nonEmpty(r)).length;
@@ -65,7 +65,7 @@ window.Backend = (function () {
         });
         all().filter(r => r.kind === 'tip').forEach(r => { tips[r.key] = (tips[r.key] || 0) + 1; });
         return {
-          done, korder, tips,
+          done, korder: (P(m) && P(m).is_host) || phase() === 'nap' || phase() === 'utana' ? korder : {}, tips,   /* ki kinek írt: a nap előtt csak a házigazda látja */
           voted: all().filter(r => r.kind === 'vote' && Object.values(r.data.v || {}).reduce((a, b) => a + b, 0) >= 3).length,
           ready: all().filter(r => r.kind === 'claim' && r.data.pair != null && r.data.fan != null && (r.data.lead != null || P(r.owner).is_host || !P(r.owner).has_prefill)).length,
           letters: all().filter(r => r.kind === 'letter' && r.data.sealed).length
@@ -143,7 +143,7 @@ window.Backend = (function () {
       demo: true,
       async init() { return { me: DEMO_PEOPLE.find(p => p.id === me()), people: DEMO_PEOPLE }; },
       async join() { return null; },
-      async load() { const r = makeRules(DEMO_PEOPLE, rows); return { docs: JSON.parse(JSON.stringify(Object.values(rows).filter(x => r.read(x, me())))), sum: r.summary() }; },
+      async load() { const r = makeRules(DEMO_PEOPLE, rows); return { docs: JSON.parse(JSON.stringify(Object.values(rows).filter(x => r.read(x, me())))), sum: r.summary(me()) }; },
       async write(changes) {
         let rejected = 0;
         changes.forEach(c => {
@@ -169,7 +169,7 @@ window.Backend = (function () {
     return {
       demo: false,
       async init() {
-        if (!window.supabase) await loadScript('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js');
+        if (!window.supabase) await loadScript('vendor/supabase.js');   /* supabase-js 2.45.4, a repóból kiszolgálva (nincs külső CDN) */
         if (!sb) sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
         const { data: s } = await sb.auth.getSession();
         if (!s || !s.session) { const { error } = await sb.auth.signInAnonymously(); if (error) throw error; }
