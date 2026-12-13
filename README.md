@@ -55,6 +55,8 @@ select name, 'https://<felhasználó>.github.io/<repó>/#join=' || code as link 
 
 Mindenki a saját linkjét kapja meg, külön üzenetben. A link a nevéhez tartozik.
 
+QR-kód a linkekhez: nyisd meg az oldal `qr.html` lapját, illeszd be a fenti lekérdezés eredményét, és nyomtasd ki vagy töltsd le a kódokat. A kódok a böngészőben készülnek, a beillesztett linkek nem kerülnek sehova.
+
 ### 5. Főpróba
 
 Menj végig a `docs/FOPROBA.md` listáján két eszközzel, mielőtt a linkek kimennek. Utána az adatokat állítsd alaphelyzetbe (a lista végén ott a parancs).
