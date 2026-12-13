@@ -144,14 +144,17 @@ R.kitoltes = () => {
   if (!PRE(S.me)) return head('Saját kitöltés', 'Neked nincs előzetes kitöltésed, ezt a részt kihagyhatod.') + `<div class="lock"><div class="big">Találkozunk a napon</div><p style="color:var(--fg-2);max-width:52ch">A többiek hét kérdésre válaszolnak előre az idei évükről. A napon együtt nyitjuk ki a válaszokat, és onnantól te is mindenben részt veszel.</p><a class="btn primary" href="#kezdolap">Vissza a kezdőlapra</a></div>`;
   const p = S.me, ok = canFill(), d = stepDone(p), st = S.step;
   const names = ['Mivel foglalkoztam','Kedvencek','Közös siker','Köszönetek','Öt dolog 2027-re','Vízió','IT-akadályok'];
-  const fld = (k, id, f, val, ph, ta, max) => ta ? `<textarea data-k="${k}" data-id="${id}" data-f="${f}" placeholder="${esc(ph || '')}"${max ? ` maxlength="${max}"` : ''}${dis(ok)}>${esc(val)}</textarea>` : `<input type="text" data-k="${k}" data-id="${id}" data-f="${f}" value="${esc(val)}" placeholder="${esc(ph || '')}"${k === 'entries' && f === 'text' ? ' list="sugg" autocomplete="off"' : ''}${dis(ok)}>`;
+  const fld = (k, id, f, val, ph, ta, max) => ta ? `<textarea data-k="${k}" data-id="${id}" data-f="${f}" placeholder="${esc(ph || '')}"${max ? ` maxlength="${max}"` : ''}${dis(ok)}>${esc(val)}</textarea>` : `<input type="text" data-k="${k}" data-id="${id}" data-f="${f}" value="${esc(val)}" placeholder="${esc(ph || '')}"${k === 'entries' && f === 'text' ? ' list="sugg" autocomplete="off"' : ''}${max ? ` maxlength="${max}"` : ''}${dis(ok)}>`;
   const sel = (k, id, f, arr, cur) => `<select data-k="${k}" data-id="${id}" data-f="${f}" data-num="1"${dis(ok)}>${opt(arr, cur)}</select>`;
   let b = '';
   if (st === 1) {
     b = `<p class="note"><b>1. kérdés.</b> Írd össze tételesen, mivel foglalkoztál 2026-ban. Munkacím elég; bizalmas üzleti részlet és játékosadat ne kerüljön bele.</p>` + focusHelp(26) +
       S.entries.filter(e => e.who === p).map(e => `<div class="qline"><label class="f">Tétel${fld('entries', e.id, 'text', e.text, 'Kezdd el írni, pl. InnoChallenge…')}</label><label class="f">Mikor${sel('entries', e.id, 'q', QS, e.q)}</label><label class="f">Fókusz${sel('entries', e.id, 'focus', FSHORT, e.focus)}</label><button class="btn small" data-act="del" data-k="entries" data-id="${e.id}"${dis(ok)} aria-label="Tétel törlése">Törlés</button>
         <div class="row" style="grid-column:1/-1"><span style="font-size:.8rem;font-weight:700;color:var(--fg-2)">Kivel:</span>${P.map((n, i) => i === p || !PRE(i) ? '' : `<button class="btn small" data-act="with" data-id="${e.id}" data-p="${i}" aria-pressed="${e.with.includes(i)}"${dis(ok)}>${esc(n)}</button>`).join('')}</div></div>`).join('') +
-      `<datalist id="sugg">${SUGG.map(x => `<option value="${esc(x[0])}">${esc(FSHORT[x[1]])}</option>`).join('')}</datalist><div class="row" style="margin-top:12px"><button class="btn" data-act="add-entry"${dis(ok)}>+ Új tétel</button><span class="mut" style="font-size:.84rem">Gépelés közben felkínáljuk az osztály 2026-os témáit; ha választasz egyet, a fókusz is beáll. Bármi mást is beírhatsz.</span></div>`;
+      `<datalist id="sugg">${SUGG.map(x => `<option value="${esc(x[0])}">${esc(FSHORT[x[1]])}</option>`).join('')}</datalist><div class="row" style="margin-top:12px"><button class="btn" data-act="add-entry"${dis(ok)}>+ Új tétel</button><span class="mut" style="font-size:.84rem">Gépelés közben felkínáljuk az osztály 2026-os témáit; ha választasz egyet, a fókusz is beáll. Bármi mást is beírhatsz.</span></div>
+      <div class="redo"><h3>Amit utólag másképp csinálnék <span class="chip line">nem kötelező</span></h3>
+        <p class="mut">Legfeljebb három rövid sor arról, amit 2026-ban ma már máshogy csinálnál. Helyzetet vagy munkamódot írj le, ne kollégát. A napon az Év-falon jelenik meg, név nélkül, és ebből indul a „mi vitte el az energiát, mi maradt félbe” beszélgetés. A felületen nem látszik, ki írta, de az adatbázisban a sor a tiéd marad, ezért olyat írj, amit névvel is vállalnál.</p>
+        ${S.redo.filter(r => r.who === p).map((r, i) => `<label class="f">${i + 1}. sor${fld('redo', r.id, 'text', r.text, i ? '' : 'pl. Korábban kellett volna bevonni a szakterületet', false, 200)}</label>`).join('')}</div>`;
   } else if (st === 2) {
     const nf = S.entries.filter(e => e.who === p && e.fav).length;
     b = `<p class="note"><b>2. kérdés.</b> Jelöld meg a 3–5 kedvenc feladatodat vagy eredményedet, és írd oda egy mondatban, miért. A napon ebből a mondatból találgatjuk, kié lehet, ezért a feladat nevét ne írd bele. <span class="chip ${nf >= 3 && nf <= 5 ? 'good' : 'warn'}">${nf} jelölve</span></p>` +
@@ -226,6 +229,7 @@ R['ev-fal'] = () => {
   const list = all.filter(e => (fp < 0 || e.who === fp || e.with.includes(fp)) && (ff < 0 || e.focus === ff));
   const cnt = FOCUS.map((_, f) => all.filter(e => e.focus === f).length), mx = Math.max(1, ...cnt);
   const ml = ['ezt nem tudtam','büszke vagyok rád','ebből tanultam'];
+  const rd = S.redo.map(r => r.text.trim()).filter(Boolean).sort((a, b) => a.localeCompare(b, 'hu'));   /* ábécérendben, hogy a sorrend ne árulja el a szerzőt */
   const card = e => `<div class="it" data-l="${e.focus || ''}"><b>${esc(e.text)}</b><small>${esc(P[e.who])}${e.with.length ? ' + ' + e.with.map(i => esc(P[i])).join(', ') : ''} · ${esc(FSHORT[e.focus])}</small><div class="mk">${ml.map((m, mi) => `<button data-act="mk" data-id="${e.id}" data-v="${mi}" aria-pressed="${e.mk[mi].includes(S.me)}"${dis(S.phase === 'nap')}>${m} · ${e.mk[mi].length}</button>`).join('')}</div></div>`;
   return head('2026 <em>egy falon</em>', 'Minden előre beírt tétel időszak és fókusz szerint. Olvasd végig csendben, és tegyél le jelölőket.') +
     `<div class="cols" style="--n:3"><div class="frame"><h2 class="eyebrow">2026 számokban</h2><div class="cols" style="--n:3;margin-top:12px">${[[all.length,'tétel'],[all.filter(e => e.with.length > 1).length,'legalább hárman vitték'],[all.reduce((n, e) => n + e.mk[0].length + e.mk[1].length + e.mk[2].length, 0),'letett jelölő']].map(x => `<div><div class="big">${x[0]}</div><span class="mut">${x[1]}</span></div>`).join('')}</div></div>
@@ -233,6 +237,7 @@ R['ev-fal'] = () => {
       <div class="frame"><h2 class="eyebrow">Ki kivel dolgozott</h2>${network(fp)}<p class="mut" style="margin-top:8px">A legtöbb közös tétel: ${esc(topPairs())}.</p></div></div>
     <div class="frame"><div class="bar"><div class="row"><b style="font-size:.84rem">Személy:</b><button class="btn small" data-act="fp" data-v="-1" aria-pressed="${fp < 0}">Mindenki</button>${P.map((n, i) => PRE(i) ? `<button class="btn small" data-act="fp" data-v="${i}" aria-pressed="${fp === i}">${esc(n)}</button>` : '').join('')}</div>
       <div class="row"><b style="font-size:.84rem">Fókusz:</b><button class="btn small" data-act="ff" data-v="-1" aria-pressed="${ff < 0}">Mind</button>${[1,2,3,4,5,0].map(f => `<button class="btn small" data-act="ff" data-v="${f}" aria-pressed="${ff === f}">${esc(FSHORT[f])}</button>`).join('')}</div></div>
+      ${rd.length ? `<div class="redo wall"><div class="colh">Amit utólag másképp csinálnánk<small>${rd.length} sor · név nélkül</small></div><ul>${rd.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div>` : ''}
       ${list.some(e => e.q === 4) ? `<div class="col" style="margin-bottom:16px"><div class="colh">Egész évben<small>${list.filter(e => e.q === 4).length} tétel</small></div><div class="cols" style="--n:4">${list.filter(e => e.q === 4).map(card).join('')}</div></div>` : ''}
       <div class="cols" style="--n:4">${QS.slice(0, 4).map((q, qi) => `<div class="col"><div class="colh">${q}<small>${list.filter(e => e.q === qi).length} tétel</small></div>${list.filter(e => e.q === qi).map(card).join('') || '<small class="mut">Nincs tétel ezzel a szűréssel.</small>'}</div>`).join('')}</div></div>`;
 };
@@ -371,10 +376,11 @@ function build(docs, prev) {
   const D = {}; docs.forEach(d => { (D[d.kind] = D[d.kind] || []).push(d); });
   const one = (k, o, key) => { const r = (D[k] || []).find(d => d.owner === o && d.key === key); return r ? r.data : null; };
   const st = Object.assign(Backend.initialState(), one('state', '-', 'main') || {}), me = ix(ME.id), pf = PF();
-  const entries = [], succ = [], kudos = [], wishes = [], visions = [], blockers = [], noBlock = P.map(() => false);
+  const entries = [], succ = [], kudos = [], wishes = [], visions = [], blockers = [], redo = [], noBlock = P.map(() => false);
   pf.forEach(p => {
     const id = pid(p), f1 = one('fill', id, '1'), f2 = one('fill', id, '2'), f3 = one('fill', id, '3'), f5 = one('fill', id, '5'), f6 = one('fill', id, '6'), f7 = one('fill', id, '7');
     ((f1 && f1.entries) || []).forEach(e => entries.push({id:e.id, who:p, text:e.text || '', focus:e.focus || 0, q:e.q == null ? 3 : e.q, with:(e.with || []).map(ix).filter(i => i >= 0), fav:!!(f2 && f2.favs && e.id in f2.favs), why:(f2 && f2.favs && f2.favs[e.id]) || '', mk:[[],[],[]]}));
+    for (let j = 0; j < 3; j++) redo.push({id:'r_' + id + '_' + j, who:p, text:(f1 && f1.redo && f1.redo[j]) || ''});   /* nem kötelező: amit utólag másképp csinálnék */
     succ.push({id:'s_' + id, who:p, text:(f3 && f3.text) || '', type:(f3 && f3.type) || 'hard', into:(st.merged || {})['s_' + id] || null, votes:[]});
     pf.forEach(t => { if (t !== p) { const k = one('kudos', id, pid(t)); kudos.push({id:'k' + p + '_' + t, from:p, to:t, text:(k && k.text) || ''}); } });
     for (let j = 0; j < 5; j++) { const w = (f5 && f5.wishes && f5.wishes[j]) || {}, wid = 'w_' + id + '_' + j, f0 = w.focus || 0, o = (st.wishFocus || {})[wid]; wishes.push({id:wid, who:p, text:w.text || '', f0, focus:o == null ? f0 : o, role:w.role || 'join'}); }
@@ -391,7 +397,7 @@ function build(docs, prev) {
   const objs = (D.obj || []).slice().sort((a, b) => (a.data.ts || 0) - (b.data.ts || 0)).map(d => ({id:d.key, text:d.data.text || '', role:d.data.role || 0, fate:d.data.fate || null, ts:d.data.ts || 0}));
   const host = !!ME.is_host;
   return {me, role:host ? 'hazigazda' : 'resztvevo', phase:st.phase, step:prev ? prev.step : 1, block:st.block, seals:st.seals, reopen:P.map((_, p) => !!(st.reopen || {})[pid(p)]),
-    entries, succ, kudos, wishes, visions, blockers, noBlock,
+    entries, succ, kudos, wishes, visions, blockers, redo, noBlock,
     words:P.map((_, p) => Object.assign({a:'', b:''}, one('word', pid(p), 'main'))),
     guess:{i:(st.guess || {}).i || 0, shown:(st.guess || {}).shown || {}, tips}, vote:st.vote, three:st.three || '',
     env:P.map((_, p) => (st.env || {})[pid(p)] || 0),
@@ -411,7 +417,7 @@ function toDocs(s) {
   if (PRE(me)) {
     const mine = s.entries.filter(e => e.who === me), favs = {}; mine.filter(e => e.fav).forEach(e => { favs[e.id] = e.why || ''; });
     const sc = s.succ.find(x => x.who === me), ws = s.wishes.filter(w => w.who === me), vs = s.visions.filter(v => v.who === me), bs = s.blockers.filter(b => b.who === me), open6 = s.phase === 'utana' || s.seals[5].open;
-    put('fill', id, '1', {done:mine.some(e => e.text.trim()), entries:mine.map(e => ({id:e.id, text:e.text, focus:e.focus, q:e.q, with:e.with.map(pid)}))});
+    put('fill', id, '1', {done:mine.some(e => e.text.trim()), entries:mine.map(e => ({id:e.id, text:e.text, focus:e.focus, q:e.q, with:e.with.map(pid)})), redo:s.redo.filter(r => r.who === me).map(r => r.text)});
     put('fill', id, '2', {done:mine.some(e => e.fav), favs});
     put('fill', id, '3', {done:!!sc.text.trim(), text:sc.text, type:sc.type});
     put('fill', id, '5', {done:ws.filter(w => w.text.trim()).length === 5, wishes:ws.map(w => ({id:w.id, text:w.text, focus:open6 ? w.f0 : w.focus, role:w.role}))});

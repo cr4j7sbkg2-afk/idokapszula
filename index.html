@@ -372,6 +372,12 @@ body.deck { height: 100%; overflow: hidden; }
   details.fc { border-top: 1px dashed var(--line); padding-top: 8px; }
   details.fc summary { cursor: pointer; font-weight: 700; font-size: .88rem; min-height: 32px; }
   details.fc .f { margin-top: 8px; }
+  .redo { margin-top: 22px; border-top: 1px dashed var(--line); padding-top: 16px; display: grid; gap: 10px; }
+  .redo h3 { font-size: 1rem; display: flex; flex-wrap: wrap; gap: .5em; align-items: center; }
+  .redo .mut { font-size: .86rem; max-width: 85ch; }
+  .redo.wall { margin: 0 0 18px; border: 1px dashed var(--line); border-radius: var(--r2); padding: 14px 18px; }
+  .redo.wall ul { margin: 0; padding-left: 1.2em; display: grid; gap: 6px; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 32px; font-size: .95rem; }
+  @media (max-width: 720px) { .redo.wall ul { grid-template-columns: minmax(0, 1fr); } }
   details.fhelp { margin-top: 12px; border: 1px dashed var(--line); border-radius: var(--r2); padding: 6px 16px; }
   details.fhelp[open] { padding-bottom: 16px; }
   details.fhelp summary { cursor: pointer; font-weight: 700; font-size: .92rem; min-height: 36px; display: flex; align-items: center; gap: .5em; color: var(--accent); }

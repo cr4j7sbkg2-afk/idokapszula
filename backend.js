@@ -108,7 +108,8 @@ window.Backend = (function () {
       const entries = mine.map(o => ({ id: 'e' + o.i, text: o.x[0], focus: o.x[1], q: o.x[2], with: (o.i % 2 ? [(o.i + 3) % 9] : [(o.i + 3) % 9, (o.i + 5) % 9]).map(id) }));
       const favs = {}; mine.filter(o => o.i < 18).forEach(o => { favs['e' + o.i] = why[o.i % 9]; });
       const norbi = p === 7;
-      put('fill', id(p), '1', { done: true, entries });
+      const rdo = ['Korábban kellett volna bevonni a szakterületet', 'Kevesebb párhuzamos témát vinnék egyszerre', 'Az elején rögzíteném, mi számít késznek', 'Hamarabb mutatnék félkész változatot'];
+      put('fill', id(p), '1', { done: true, entries, redo: p % 2 ? [rdo[(p >> 1) % 4]] : [] });
       put('fill', id(p), '2', { done: true, favs });
       put('fill', id(p), '3', { done: true, text: st[p], type: p % 3 === 1 || p === 5 ? 'soft' : 'hard' });
       put('fill', id(p), '5', { done: true, wishes: [0, 1, 2, 3, 4].map(j => { const w = wp[(p * 4 + j * 3) % 15]; return { id: 'w_' + id(p) + '_' + j, text: w[0], focus: w[1], role: j === 0 && p !== 0 ? 'lead' : 'join' }; }) });
