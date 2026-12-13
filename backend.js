@@ -86,7 +86,7 @@ window.Backend = (function () {
   function initialState() {
     return { phase: 'kitoltes', block: 0, vote: 'merge', marketShown: false, three: '', seals: [1, 2, 3, 4, 5, 6, 7].map(() => ({ open: false, at: null })),
       reopen: {}, env: {}, envSel: null, guess: { i: 0, shown: {} }, merged: {}, hi: {}, wishFocus: {},
-      sheet: { req: [], com: [], dec: [], first90: '', owners: '' }, parking: [], todo: [], timer: null, cer: null, view: 'kezdolap' };
+      sheet: { req: [], com: [], dec: [], first90: '', owners: '' }, parking: [], todo: [], timer: null, cer: null, view: 'kezdolap', draw: {} };
   }
   function demoSeed() {
     const rows = {}, put = (kind, owner, key, data) => { rows[K(kind, owner, key)] = { kind, owner, key, data }; };

@@ -124,6 +124,33 @@ function locked(v) {
 
 /* ---- nézetek ---- */
 const R = {};
+/* ---- sorsoló: csoportok és szerepek a naphoz (a házigazda sorsol, mindenki látja) ---- */
+const DRAWS = [
+  {k:'trio', n:'Triók az 1. blokkhoz', d:'Mintázatkeresés hármasban'},
+  {k:'pair', n:'Párok a sétához', d:'Ebéd után, 13:45'},
+  {k:'tab', n:'Asztalok a fő műhelyhez', d:'World Café, az asztalgazda a 2. körben is marad'},
+  {k:'red', n:'Vörös csapat', d:'Ők támadják meg a csomagot'}];
+const RED = ['IT igazgató','Biztonsági igazgató','INI-fejlesztési vezető'];
+function shuffle(a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function split(ids, k) { const g = Array.from({length:k}, () => []); ids.forEach((x, i) => g[i % k].push(x)); return g; }   /* k csoport, a létszám legfeljebb eggyel tér el */
+function makeDraw(kind) {
+  const all = shuffle(P.map((_, i) => i)), host = P.findIndex((_, i) => PEOPLE[i].is_host), rest = all.filter(i => i !== host);
+  if (kind === 'pair') return split(all, Math.max(1, Math.floor(all.length / 2))).map(g => g.map(pid));
+  if (kind === 'red') return rest.slice(0, 3).map(i => [pid(i)]);
+  const g = split(all, Math.min(3, all.length));
+  if (kind === 'tab') g.forEach(x => { if (x[0] === host && x.length > 1) x.push(x.shift()); });   /* a házigazda nem asztalgazda: ő járja az asztalokat */
+  return g.map(x => x.map(pid));
+}
+function drawBox(ctl) {
+  const any = DRAWS.some(x => S.draw[x.k]);
+  if (!ctl && !any) return '';
+  return `<div class="frame" id="draws"><div class="bar"><h2 class="eyebrow">Sorsolás</h2>${ctl ? '<span class="chip line">az eredményt mindenki látja a kezdőlapon</span>' : ''}</div>
+    <div class="cols" style="--n:4;margin-top:12px">${DRAWS.map(x => { const g = S.draw[x.k];
+      return `<div class="col"><div class="colh">${esc(x.n)}<small>${esc(x.d)}</small></div>
+        ${g ? g.map((m, gi) => { const mine = m.includes(pid(S.me)); return `<div class="it" data-l="${gi % 5 + 1}"><small>${x.k === 'red' ? esc(RED[gi]) : x.k === 'tab' ? 'ABC'[gi] + ' asztal' : (gi + 1) + '.'}${mine ? ' · <b>te itt vagy</b>' : ''}</small><b>${m.map((id, mi) => esc(P[ix(id)] || '?') + (x.k === 'tab' && mi === 0 ? ' (asztalgazda)' : '')).join(', ')}</b></div>`; }).join('') : '<small class="mut">Még nincs kisorsolva.</small>'}
+        ${ctl ? `<button class="btn small" data-act="draw" data-v="${x.k}">${g ? 'Újrasorsolás' : 'Sorsolás'}</button>` : ''}</div>`; }).join('')}</div></div>`;
+}
+
 R.kezdolap = () => {
   const txt = {kitoltes:'A kitöltés nyitva van. Mindenki csak a saját válaszait látja, a házigazda is.', lezarva:'A kitöltés lezárult. A tartalom a napon, pecsétenként nyílik meg.', nap:'Ma van a nap. A házigazda blokkonként töri fel a pecséteket.', utana:'A nap véget ért. Minden pecsét nyitva, a levelek 2027 decemberéig zárva maradnak.'}[S.phase];
   const n = doneCount(S.me), a = AGENDA[S.block], nextSeal = SEALS.find(s => !sealOpen(s.id));
@@ -136,6 +163,7 @@ R.kezdolap = () => {
       <div class="frame"><div class="bar"><h2 class="eyebrow">Ki van kész</h2><span class="chip line">csak az állapot látszik</span></div>
         <div class="row">${P.map((p, i) => { if (!PRE(i)) return ''; const d = doneCount(i); return `<span class="chip ${d === 7 ? 'good' : 'warn'}">${esc(p)} · ${d === 7 ? 'kész' : d + '/7'}</span>`; }).join('')}</div></div>
     </div>
+    ${drawBox(false)}
     <div class="frame"><div class="bar"><h2 class="eyebrow">Hét pecsét a menetrend sorrendjében</h2><span class="chip line">${SEALS.filter(s => sealOpen(s.id)).length} / 7 nyitva</span></div>
       <div class="path">${SEALS.map(s => `<a href="#${s.view}" class="${sealOpen(s.id) ? 'on' : 'plan'}"><b>${s.id}. ${esc(s.name)}</b><small>${sealOpen(s.id) ? 'nyitva' : 'zárva · ' + s.t}</small></a>`).join('')}</div></div>`;
 };
@@ -201,6 +229,7 @@ R.hazigazda = () => {
           ${a.seals.map(n => S.seals[n-1].open ? `<a class="btn" href="#${SEALS[n-1].view}">${n}. ${esc(SEALS[n-1].name)}</a>` : `<button class="btn primary" data-act="seal" data-v="${n}"${dis(day)}>${n}. pecsét feltörése</button>`).join('')}
           ${a.go ? `<a class="btn" href="#${a.go}">Megnyitás</a>` : ''}
           <button class="btn" data-act="block" data-v="${S.block+1}" style="margin-left:auto"${dis(S.block < AGENDA.length-1)}>Következő blokk →</button></div></div>
+      ${drawBox(true)}
       <div class="frame"><h2 class="eyebrow">Menetrend</h2><div class="ag" style="margin-top:8px">${AGENDA.map((x, i) => `<button data-act="block" data-v="${i}" aria-pressed="${i === S.block}"><time>${x.t}</time><span>${esc(x.n)}</span><span class="row">${x.seals.map(n => `<span class="chip ${S.seals[n-1].open ? 'good' : 'line'}">${n}. ${S.seals[n-1].open ? 'nyitva' : 'zárva'}</span>`).join('')}</span></button>`).join('')}</div></div>
       <div class="frame"><div class="bar"><h2 class="eyebrow">Kitöltések ellenőrzése</h2><span class="chip line">csak darabszámok, tartalom nélkül</span></div>
         <div class="scroll-x"><table class="tbl"><thead><tr><th>Név</th><th>Lépések</th><th>Köszönetet kap</th><th>Kitöltés</th></tr></thead><tbody>${P.map((n, p) => { if (!PRE(p)) return ''; const d = doneCount(p), k = korder(p).length, kn = NPRE() - 1; return `<tr><td>${esc(n)}</td><td><span class="chip ${d === 7 ? 'good' : 'warn'}">${d} / 7</span></td><td><span class="chip ${k === kn ? 'good' : 'warn'}">${k} / ${kn}</span></td><td><button class="btn small" data-act="reopen" data-v="${p}" aria-pressed="${S.reopen[p]}">${S.reopen[p] ? 'Újranyitva' : 'Újranyitás'}</button></td></tr>`; }).join('')}</tbody></table></div>
@@ -407,7 +436,7 @@ function build(docs, prev) {
     claims:P.map((_, p) => Object.assign({lead:null, pair:null, fan:null}, one('claim', pid(p), 'main'))), marketShown:!!st.marketShown,
     fcards:POINTS.map((_, i) => Object.assign({how:'', first:'', sign:'', need:'', not:''}, one('fcard', '-', String(i)))),
     letters:P.map((_, p) => Object.assign({text:'', sealed:false}, p === me ? one('letter', ME.id, 'main') : null)),
-    parking:st.parking || [], todo:st.todo || [], timer:st.timer || null,
+    parking:st.parking || [], todo:st.todo || [], timer:st.timer || null, draw:st.draw || {},
     ui:prev ? prev.ui : {fp:-1, ff:-1, sel:[], kl:'esetek', stage:false}};
 }
 
@@ -440,7 +469,7 @@ function toDocs(s) {
     s.succ.forEach(x => { if (x.into) merged[x.id] = x.into; }); s.visions.forEach(x => { if (x.hi) hi[x.id] = true; });
     if (open6) s.wishes.forEach(w => { if (w.focus !== w.f0) wf[w.id] = w.focus; });
     put('state', '-', 'main', {phase:s.phase, block:s.block, vote:s.vote, marketShown:s.marketShown, three:s.three, seals:s.seals, reopen:map(s.reopen, x => x), env:map(s.env, x => x), envSel:s.envSel == null ? null : pid(s.envSel),
-      guess:{i:s.guess.i, shown:s.guess.shown}, merged, hi, wishFocus:wf, sheet:s.sheet, parking:s.parking, todo:s.todo, timer:s.timer});
+      guess:{i:s.guess.i, shown:s.guess.shown}, merged, hi, wishFocus:wf, sheet:s.sheet, parking:s.parking, todo:s.todo, timer:s.timer, draw:s.draw});
   }
   return out;
 }
@@ -554,6 +583,7 @@ const A = {
   with: d => { const e = byId('entries', d.id), p = +d.p; e.with = e.with.includes(p) ? e.with.filter(x => x !== p) : e.with.concat(p); },
   fav: d => { const e = byId('entries', d.id); e.fav = !e.fav; },
   seal: d => { const n = +d.v; ask(`Feltöröd ${['az','a','a','a','az','a','a'][n-1]} ${n}. pecsétet („${SEALS[n-1].name}”)? Mindenkinél azonnal megnyílik, és nem zárható vissza.`, 'Feltöröm', () => ceremony(n)); },
+  draw: d => { const k = d.v, x = DRAWS.find(y => y.k === k), go = () => { S.draw = Object.assign({}, S.draw, {[k]:makeDraw(k)}); }; if (!isHost() || !x) return; if (S.draw[k]) ask('Újrasorsolod? („' + x.n + '”) A mostani beosztás elvész, és mindenkinél az új jelenik meg.', 'Újrasorsolom', go); else go(); },
   timer: d => { const a = AGENDA[+d.v]; S.timer = {end:Date.now() + a.min*60000, label:a.n + ' · ' + a.min + ' perc'}; },
   'timer-add': () => { if (S.timer) S.timer.end += 300000; }, 'timer-stop': () => { S.timer = null; },
   'park-del': d => { S.parking.splice(+d.v, 1); }, 'todo-del': d => { S.todo.splice(+d.v, 1); },

@@ -27,6 +27,10 @@ A házigazda a napon telefonról vagy saját laptopról vezérel, a kivetítő k
 
 A névsor konfiguráció (seed), nem kódba égetett lista. Kezdő névsor: Stefanie (házigazda), Balázs, Boti, Csani, Judit, Krisz, Matyi, Norbi, Petra, valamint Beni előzetes kitöltés nélkül (13. pont).
 
+### Sorsoló
+
+A házigazda-nézetben négy sorsolás indítható, bármelyik fázisban: triók az 1. blokkhoz, párok a sétához, három asztal a fő műhelyhez (az első név az asztalgazda; a házigazda nem lehet az), és a vörös csapat három szerepe (a házigazda nélkül). Az eredmény a közös állapotban (`state.draw`) él, és mindenki a kezdőlapon látja, a saját helyét kiemelve. Újrasorsolás előtt megerősítést kér.
+
 ## 3. Fázisok
 
 Egy globális `phase` érték, amelyet csak a házigazda léptet.
