@@ -75,7 +75,7 @@ with sync_playwright() as pw:
     blocked = [e for e in errs[n0:] if 'Content Security Policy' in e]; del errs[n0:]   # a szándékosan kiváltott tiltás nem hiba
     ok('tartalombiztonsági szabály: beágyazott eseménykezelő nem fut le', ran == 0 and len(blocked) == 1 and cs.locator('meta[http-equiv="Content-Security-Policy"]').count() == 1)
     ok('nincs külső erőforrás az oldalon', cs.evaluate("[...document.querySelectorAll('script[src],link[href]')].every(e => !/^https?:/.test(e.getAttribute('src') || e.getAttribute('href')))"))
-    ok('házigazda: az ellenőrző táblában van Eszközök oszlop', 'Eszközök' in host.inner_text('table.tbl'))
+    ok('házigazda: az ellenőrző táblában van Eszközök oszlop', 'eszközök' in host.inner_text('table.tbl').lower() and host.locator('table.tbl tbody tr >> nth=0 >> td').count() == 5)
     # --- sorsoló ---
     ok('sorsolás előtt a résztvevő kezdőlapján nincs sorsolási doboz', (go(cs, 'kezdolap') or True) and cs.locator('#draws').count() == 0)
     for k in ['trio', 'pair', 'tab', 'red']: host.click('[data-act=draw][data-v=%s]' % k); host.wait_for_timeout(250)
