@@ -25,7 +25,14 @@ let fhOpen = true;
 const focusHelp = yr => `<details class="fhelp" id="fhelp"${fhOpen ? ' open' : ''}><summary>Mi az öt fókusz? Rövid leírás és példák</summary>
   <p class="fh-lead">${yr === 26 ? 'Minden tételnél azt a fókuszt válaszd, amelyhez a munka leginkább tartozott.' : 'Minden sornál azt a fókuszt válaszd, amelyet a dolog leginkább előrevisz.'} A példák csak támpontok; ha valami kettőhöz is illik, a fontosabbat jelöld.</p>
   <div class="fh-grid">${[1, 2, 3, 4, 5, 0].map(f => `<div class="fh" data-l="${f || ''}"><b>${f ? f + ' · ' : ''}${esc(FOCUS[f])}</b><span>${esc(FHELP[f][0])}</span><small><i>Például${yr === 26 ? ' 2026-ból' : ' 2027-re'}:</i> ${esc(FHELP[f][yr === 26 ? 1 : 2])}</small></div>`).join('')}</div></details>`;
-const QS = ['Q1','Q2','Q3','Q4'];
+const QS = ['Q1','Q2','Q3','Q4','Egész év'];
+/* Ajánlások az 1. kérdés „Tétel” mezőjéhez: gépelés közben a böngésző felkínálja őket. [szöveg, fókusz] – szabadon bővíthető. */
+const SUGG = [['MVP-folyamat kidolgozása',1],['Journey MVP',1],['Gyors játék prototípusok',1],['Crash game tesztplatform',1],['INI fejlesztési szabályzat véleményezése',1],
+  ['Diskurzusradar',2],['Market Intelligence platform',2],['Telekom mobilitási pilot',2],['FutureWatch trendfigyelő',2],['Álláspiaci helyzetkép',2],['HR-díjtérkép',2],['Oddsfigyelő kísérlet',2],
+  ['InnoPUB előkészítése',3],['Élményapp prototípus',3],['Tudtad-e aloldal',3],['Láthatatlan réteg kutatás',3],
+  ['KPI-szótár',4],['Ötlettár-elemzés',4],['Innovációs érettségfelmérés',4],['2027-es innovációs terv összeállítása',4],
+  ['CoLab Műhely szervezése',5],['InnoChallenge lebonyolítása',5],['InnovationHUB platform',5],['AI Sandbox',5],['FDJ-tudáscsere',5],['Igazgatósági eredménybemutató',5],
+  ['Reputációs munkacsoport',0]];
 const SEALS = [
   {id:1,name:'Mivel foglalkoztam',view:'ev-fal',t:'10:20'},{id:2,name:'Kedvencek',view:'kitalalod',t:'11:35'},
   {id:3,name:'Közös siker',view:'kozos-siker',t:'11:50'},{id:4,name:'Köszönetek',view:'koszonetfal',t:'12:15'},
@@ -137,14 +144,14 @@ R.kitoltes = () => {
   if (!PRE(S.me)) return head('Saját kitöltés', 'Neked nincs előzetes kitöltésed, ezt a részt kihagyhatod.') + `<div class="lock"><div class="big">Találkozunk a napon</div><p style="color:var(--fg-2);max-width:52ch">A többiek hét kérdésre válaszolnak előre az idei évükről. A napon együtt nyitjuk ki a válaszokat, és onnantól te is mindenben részt veszel.</p><a class="btn primary" href="#kezdolap">Vissza a kezdőlapra</a></div>`;
   const p = S.me, ok = canFill(), d = stepDone(p), st = S.step;
   const names = ['Mivel foglalkoztam','Kedvencek','Közös siker','Köszönetek','Öt dolog 2027-re','Vízió','IT-akadályok'];
-  const fld = (k, id, f, val, ph, ta, max) => ta ? `<textarea data-k="${k}" data-id="${id}" data-f="${f}" placeholder="${esc(ph || '')}"${max ? ` maxlength="${max}"` : ''}${dis(ok)}>${esc(val)}</textarea>` : `<input type="text" data-k="${k}" data-id="${id}" data-f="${f}" value="${esc(val)}" placeholder="${esc(ph || '')}"${dis(ok)}>`;
+  const fld = (k, id, f, val, ph, ta, max) => ta ? `<textarea data-k="${k}" data-id="${id}" data-f="${f}" placeholder="${esc(ph || '')}"${max ? ` maxlength="${max}"` : ''}${dis(ok)}>${esc(val)}</textarea>` : `<input type="text" data-k="${k}" data-id="${id}" data-f="${f}" value="${esc(val)}" placeholder="${esc(ph || '')}"${k === 'entries' && f === 'text' ? ' list="sugg" autocomplete="off"' : ''}${dis(ok)}>`;
   const sel = (k, id, f, arr, cur) => `<select data-k="${k}" data-id="${id}" data-f="${f}" data-num="1"${dis(ok)}>${opt(arr, cur)}</select>`;
   let b = '';
   if (st === 1) {
     b = `<p class="note"><b>1. kérdés.</b> Írd össze tételesen, mivel foglalkoztál 2026-ban. Munkacím elég; bizalmas üzleti részlet és játékosadat ne kerüljön bele.</p>` + focusHelp(26) +
-      S.entries.filter(e => e.who === p).map(e => `<div class="qline"><label class="f">Tétel${fld('entries', e.id, 'text', e.text, 'pl. InnoChallenge lebonyolítása')}</label><label class="f">Mikor${sel('entries', e.id, 'q', QS, e.q)}</label><label class="f">Fókusz${sel('entries', e.id, 'focus', FSHORT, e.focus)}</label><button class="btn small" data-act="del" data-k="entries" data-id="${e.id}"${dis(ok)} aria-label="Tétel törlése">Törlés</button>
+      S.entries.filter(e => e.who === p).map(e => `<div class="qline"><label class="f">Tétel${fld('entries', e.id, 'text', e.text, 'Kezdd el írni, pl. InnoChallenge…')}</label><label class="f">Mikor${sel('entries', e.id, 'q', QS, e.q)}</label><label class="f">Fókusz${sel('entries', e.id, 'focus', FSHORT, e.focus)}</label><button class="btn small" data-act="del" data-k="entries" data-id="${e.id}"${dis(ok)} aria-label="Tétel törlése">Törlés</button>
         <div class="row" style="grid-column:1/-1"><span style="font-size:.8rem;font-weight:700;color:var(--fg-2)">Kivel:</span>${P.map((n, i) => i === p || !PRE(i) ? '' : `<button class="btn small" data-act="with" data-id="${e.id}" data-p="${i}" aria-pressed="${e.with.includes(i)}"${dis(ok)}>${esc(n)}</button>`).join('')}</div></div>`).join('') +
-      `<div class="row" style="margin-top:12px"><button class="btn" data-act="add-entry"${dis(ok)}>+ Új tétel</button></div>`;
+      `<datalist id="sugg">${SUGG.map(x => `<option value="${esc(x[0])}">${esc(FSHORT[x[1]])}</option>`).join('')}</datalist><div class="row" style="margin-top:12px"><button class="btn" data-act="add-entry"${dis(ok)}>+ Új tétel</button><span class="mut" style="font-size:.84rem">Gépelés közben felkínáljuk az osztály 2026-os témáit; ha választasz egyet, a fókusz is beáll. Bármi mást is beírhatsz.</span></div>`;
   } else if (st === 2) {
     const nf = S.entries.filter(e => e.who === p && e.fav).length;
     b = `<p class="note"><b>2. kérdés.</b> Jelöld meg a 3–5 kedvenc feladatodat vagy eredményedet, és írd oda egy mondatban, miért. A napon ebből a mondatból találgatjuk, kié lehet, ezért a feladat nevét ne írd bele. <span class="chip ${nf >= 3 && nf <= 5 ? 'good' : 'warn'}">${nf} jelölve</span></p>` +
@@ -219,13 +226,15 @@ R['ev-fal'] = () => {
   const list = all.filter(e => (fp < 0 || e.who === fp || e.with.includes(fp)) && (ff < 0 || e.focus === ff));
   const cnt = FOCUS.map((_, f) => all.filter(e => e.focus === f).length), mx = Math.max(1, ...cnt);
   const ml = ['ezt nem tudtam','büszke vagyok rád','ebből tanultam'];
-  return head('2026 <em>egy falon</em>', 'Minden előre beírt tétel negyedév és fókusz szerint. Olvasd végig csendben, és tegyél le jelölőket.') +
+  const card = e => `<div class="it" data-l="${e.focus || ''}"><b>${esc(e.text)}</b><small>${esc(P[e.who])}${e.with.length ? ' + ' + e.with.map(i => esc(P[i])).join(', ') : ''} · ${esc(FSHORT[e.focus])}</small><div class="mk">${ml.map((m, mi) => `<button data-act="mk" data-id="${e.id}" data-v="${mi}" aria-pressed="${e.mk[mi].includes(S.me)}"${dis(S.phase === 'nap')}>${m} · ${e.mk[mi].length}</button>`).join('')}</div></div>`;
+  return head('2026 <em>egy falon</em>', 'Minden előre beírt tétel időszak és fókusz szerint. Olvasd végig csendben, és tegyél le jelölőket.') +
     `<div class="cols" style="--n:3"><div class="frame"><h2 class="eyebrow">2026 számokban</h2><div class="cols" style="--n:3;margin-top:12px">${[[all.length,'tétel'],[all.filter(e => e.with.length > 1).length,'legalább hárman vitték'],[all.reduce((n, e) => n + e.mk[0].length + e.mk[1].length + e.mk[2].length, 0),'letett jelölő']].map(x => `<div><div class="big">${x[0]}</div><span class="mut">${x[1]}</span></div>`).join('')}</div></div>
       <div class="frame"><h2 class="eyebrow">Tételek fókuszonként</h2><div class="bars in" style="margin-top:12px">${[1,2,3,4,5,0].map(f => `<div data-l="${f || ''}"><span>${esc(FSHORT[f])}</span><i style="--v:${(cnt[f]/mx*100).toFixed(0)}%"></i><b>${cnt[f]}</b></div>`).join('')}</div></div>
       <div class="frame"><h2 class="eyebrow">Ki kivel dolgozott</h2>${network(fp)}<p class="mut" style="margin-top:8px">A legtöbb közös tétel: ${esc(topPairs())}.</p></div></div>
     <div class="frame"><div class="bar"><div class="row"><b style="font-size:.84rem">Személy:</b><button class="btn small" data-act="fp" data-v="-1" aria-pressed="${fp < 0}">Mindenki</button>${P.map((n, i) => PRE(i) ? `<button class="btn small" data-act="fp" data-v="${i}" aria-pressed="${fp === i}">${esc(n)}</button>` : '').join('')}</div>
       <div class="row"><b style="font-size:.84rem">Fókusz:</b><button class="btn small" data-act="ff" data-v="-1" aria-pressed="${ff < 0}">Mind</button>${[1,2,3,4,5,0].map(f => `<button class="btn small" data-act="ff" data-v="${f}" aria-pressed="${ff === f}">${esc(FSHORT[f])}</button>`).join('')}</div></div>
-      <div class="cols" style="--n:4">${QS.map((q, qi) => `<div class="col"><div class="colh">${q}<small>${list.filter(e => e.q === qi).length} tétel</small></div>${list.filter(e => e.q === qi).map(e => `<div class="it" data-l="${e.focus || ''}"><b>${esc(e.text)}</b><small>${esc(P[e.who])}${e.with.length ? ' + ' + e.with.map(i => esc(P[i])).join(', ') : ''} · ${esc(FSHORT[e.focus])}</small><div class="mk">${ml.map((m, mi) => `<button data-act="mk" data-id="${e.id}" data-v="${mi}" aria-pressed="${e.mk[mi].includes(S.me)}"${dis(S.phase === 'nap')}>${m} · ${e.mk[mi].length}</button>`).join('')}</div></div>`).join('') || '<small class="mut">Nincs tétel ezzel a szűréssel.</small>'}</div>`).join('')}</div></div>`;
+      ${list.some(e => e.q === 4) ? `<div class="col" style="margin-bottom:16px"><div class="colh">Egész évben<small>${list.filter(e => e.q === 4).length} tétel</small></div><div class="cols" style="--n:4">${list.filter(e => e.q === 4).map(card).join('')}</div></div>` : ''}
+      <div class="cols" style="--n:4">${QS.slice(0, 4).map((q, qi) => `<div class="col"><div class="colh">${q}<small>${list.filter(e => e.q === qi).length} tétel</small></div>${list.filter(e => e.q === qi).map(card).join('') || '<small class="mut">Nincs tétel ezzel a szűréssel.</small>'}</div>`).join('')}</div></div>`;
 };
 
 /* személyenként egy kedvenc kerül a játékba: legfeljebb kilenc kör, a menetrend szerint három megy le */
@@ -602,6 +611,7 @@ document.addEventListener('input', ev => {
   if (e.id === 'me') { BE.setIdentity(pid(+e.value)); return boot(); }
   if (d.k) { const o = byId(d.k, d.id); if (!o) return; o[d.f] = d.num ? +e.value : e.value;
     if (e.tagName === 'SELECT' && d.re) return render();
+    if (d.k === 'entries' && d.f === 'text') { const sg = SUGG.find(x => x[0] === e.value.trim()); if (sg) { o.focus = sg[1]; const fs = e.closest('.qline') && e.closest('.qline').querySelector('select[data-f="focus"]'); if (fs) fs.value = String(sg[1]); } }
     const c = $('[data-cnt="' + d.id + '"]'); if (c) c.textContent = e.value.length + ' / 300';
     if (view().id === 'kitoltes') { const dn = stepDone(S.me); [].forEach.call(document.querySelectorAll('#steps button'), (b, i) => b.classList.toggle('ok', dn[i])); const n = dn.filter(Boolean).length, pr = $('#prog'); pr.textContent = n + ' / 7 kész'; pr.className = 'chip ' + (n === 7 ? 'good' : 'warn'); } }
   else if (d.sh) S.sheet[d.sh][+d.i][d.f] = e.value;

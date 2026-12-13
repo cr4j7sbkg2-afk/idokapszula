@@ -46,7 +46,7 @@ Egy globális `phase` érték, amelyet csak a házigazda léptet.
 
 | # | Kérdés | Bevitel | Szabály |
 | --- | --- | --- | --- |
-| 1 | Mivel foglalkoztál 2026-ban, tételesen | Tételenként: szöveg, negyedév (Q1–Q4), fókusz (1–5 vagy Egyéb), kivel (0–8 kolléga) | Legalább 1 tétel |
+| 1 | Mivel foglalkoztál 2026-ban, tételesen | Tételenként: szöveg (gépelés közben ajánláslista az osztály 2026-os témáiból, a választás a fókuszt is beállítja), időszak (Q1–Q4 vagy Egész év), fókusz (1–5 vagy Egyéb, a kérdés alatt magyarázattal és példákkal), kivel (0–8 kolléga) | Legalább 1 tétel |
 | 2 | Kedvenc 3–5 feladat vagy eredmény | A saját tételek megjelölése + egy mondat indoklás | Legalább 1 jelölés; a felület jelzi, ha nem 3–5 |
 | 3 | Egy nagy közös siker osztályszinten | Szöveg + típus (kézzelfogható / együttműködés) | Kötelező |
 | 4 | Mindenkinek egy pozitív dolog vagy köszönet | 8 üzenet, címzettenként, max. 300 karakter, élő karakterszámlálóval | Mind a 8 kell |
