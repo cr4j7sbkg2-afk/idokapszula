@@ -141,6 +141,10 @@ begin
   return jsonb_build_object('id', r.id, 'name', r.name, 'is_host', r.is_host, 'has_prefill', r.has_prefill);
 end $$;
 
+-- kilépés az adott eszközön: megszűnik az eszköz (névtelen auth felhasználó) és a személy kapcsolata
+create or replace function leave() returns void language sql security definer set search_path = public as
+$$ delete from logins where uid = auth.uid() $$;
+
 create or replace function whoami() returns jsonb language sql stable security definer set search_path = public as
 $$ select jsonb_build_object('id', id, 'name', name, 'is_host', is_host, 'has_prefill', has_prefill) from people where id = me() $$;
 
@@ -171,8 +175,12 @@ $$ select case when me() is null then null else jsonb_build_object(
      'tips', (select coalesce(jsonb_object_agg(key, n), '{}'::jsonb) from (select key, count(*) n from docs where kind = 'tip' group by key) t)
    ) end $$;
 
-revoke execute on all functions in schema public from public, anon;
-grant execute on all functions in schema public to authenticated;
+-- A kliens csak ezt a néhány függvényt hívhatja. A belső segédfüggvények (st, phase, seal_open, kudos_rank, me stb.)
+-- security definer módon futnak, ezért közvetlenül NEM hívhatók: különben bárki, aki névtelenül bejelentkezik
+-- (belépőkód nélkül is), kiolvashatná velük a közös állapotot vagy azt, hogy ki kinek írt köszönetet.
+revoke execute on all functions in schema public from public, anon, authenticated;
+grant execute on function claim(text), leave(), whoami(), roster(), summary(),
+  can_read(text, text, text), can_write(text, text, text), doc_ok(text, jsonb) to authenticated;
 
 -- élő frissítés: a docs tábla változásait a kliensek megkapják (az olvasási szabály itt is érvényes)
 do $$ begin

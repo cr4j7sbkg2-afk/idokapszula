@@ -63,6 +63,13 @@ with sync_playwright() as pw:
     import json as _j; bd = _j.loads(bad)
     ok('tisztító: hibás típus, azonosító és ismeretlen sor nem jut a felületre', len(bd) == 4 and 'onmouseover' not in bad and 'onclick' not in bad and '1000000000' not in bad
        and bd[0]['data']['entries'] == [{'id': 'e1', 'text': 'x', 'focus': 0, 'q': 3, 'with': []}] and bd[3]['data'] == {'text': '', 'role': 0, 'fate': None, 'ts': 0})
+    stt = cs.evaluate("""JSON.stringify(cleanState({phase:'<b>', block:'9" onclick="x', vote:5, seals:'nem tömb', env:{csani:1e9, 'x" y="':1}, envSel:'" onmouseover="x', guess:{i:-5, shown:'x'},
+      wishFocus:{w_csani_0:'1" onmouseover="x'}, merged:{s_csani:'a" b="'}, sheet:{req:[{text:5}], dec:'x'}, parking:[5, 'ok'], timer:{end:'x'}, draw:{trio:[['csani', '" onclick="x'], 'x'], pair:5}}))""")
+    sd = _j.loads(stt)
+    ok('tisztító: a közös állapot hibás mezői sem jutnak a felületre', 'onclick' not in stt and 'onmouseover' not in stt and sd['phase'] == 'kitoltes' and sd['block'] == 0 and len(sd['seals']) == 7
+       and sd['env'] == {} and sd['envSel'] is None and sd['wishFocus'] == {} and sd['merged'] == {} and sd['parking'] == ['', 'ok'] and sd['timer'] is None and sd['draw'] == {'trio': [['csani']]})
+    vv = cs.evaluate("JSON.stringify(cleanDocs([{kind:'vote', owner:'balazs', key:'main', data:{v:{s_csani:3, s_judit:3, s_petra:2}}}])[0].data.v)")
+    ok('tisztító: egy személytől összesen legfeljebb három szavazat számít', sum(_j.loads(vv).values()) == 3)
     n0 = len(errs)
     ran = cs.evaluate("""() => new Promise(r => { const d = document.createElement('div'); d.innerHTML = '<img src="data:image/png;base64,AA" onerror="window.__csp=1">'; document.body.appendChild(d); setTimeout(() => { d.remove(); r(window.__csp || 0); }, 400); })""")
     blocked = [e for e in errs[n0:] if 'Content Security Policy' in e]; del errs[n0:]   # a szándékosan kiváltott tiltás nem hiba

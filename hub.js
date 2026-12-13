@@ -1,3 +1,5 @@
+/* Beágyazás elleni védelem: az oldal más oldal keretében nem használható (rákattintatásos támadás ellen). */
+if (window.top !== window.self) { document.documentElement.style.display = 'none'; try { window.top.location = window.self.location.href; } catch (e) {} }
 /* InnovationHUB vonaltérkép – közös viselkedés: téma-váltó, megjelenés görgetésre, számláló, aktív menüpont, HTML-prezi vezérlés. */
 (function () {
   var root = document.documentElement;

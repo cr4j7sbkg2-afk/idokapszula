@@ -154,6 +154,7 @@ window.Backend = (function () {
         save(); return { rejected };
       },
       subscribe(f) { subs.push(f); },
+      async leave() {},
       /* csak demó: szereplőváltás, fázis kényszerítése, visszaállítás */
       setIdentity(id) { try { sessionStorage.setItem(AS, id); } catch (e) {} },
       force(patch) { Object.assign(rows[K('state', '-', 'main')].data, patch); save(); },
@@ -177,6 +178,8 @@ window.Backend = (function () {
         return { me: me || null, people: me ? await rpc('roster') : [] };
       },
       async join(code) { return await rpc('claim', { p_code: String(code).trim() }); },
+      /* kilépés ezen az eszközön: a szerveren megszűnik az eszköz és a személy kapcsolata, a böngészőből törlődik a munkamenet */
+      async leave() { try { await rpc('leave'); } catch (e) {} await sb.auth.signOut(); },
       async load() {
         const [d, sum] = await Promise.all([sb.from('docs').select('kind,owner,key,data'), rpc('summary')]);
         if (d.error) throw d.error;

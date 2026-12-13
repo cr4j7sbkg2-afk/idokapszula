@@ -94,6 +94,26 @@ pip install playwright && playwright install chromium
 python3 tests/e2e.py
 ```
 
+## Biztonság: hasznos lekérdezések a házigazdának
+
+A Supabase SQL Editorában futtathatók.
+
+Hány eszközről lépett be egy-egy ember (ha valakinél váratlanul sok van, a linkje kikerülhetett):
+
+```sql
+select person, count(*) as eszkozok, max(at) as utolso_belepes from logins group by 1 order by 1;
+```
+
+Egy kiszivárgott link letiltása és új kiadása (a példában Csani; a régi link és minden eddigi eszköze azonnal érvényét veszti):
+
+```sql
+update people set code = substr(replace(gen_random_uuid()::text, '-', ''), 1, 16) where id = 'csani';
+delete from logins where person = 'csani';
+select name, '<OLDAL>/#join=' || code as link from people where id = 'csani';
+```
+
+Közös vagy kölcsön gépen a fejléc „Kilépés" gombjával lehet kijelentkezni. A Supabase irányítópultján a projekt tulajdonosa minden adatot lát, a láthatósági szabályok ott nem érvényesek.
+
 ## Adatvédelem
 
 Az app névvel írt szövegeket tárol kollégákról egy külső felhőszolgáltatónál. Élesítés előtt érdemes egyeztetni a biztonsági és adatvédelmi felelőssel. A kitöltési szabály: munkacím szintű szöveg, bizalmas üzleti részlet és játékosadat nélkül.

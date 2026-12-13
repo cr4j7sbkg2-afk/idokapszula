@@ -110,7 +110,7 @@ function chrome() {
   $('#nav').innerHTML = VIEWS.filter(v => (!v.host || isHost()) && (!v.sum || viewOpen(v))).map(v => {
     const o = viewOpen(v), s = v.seal;
     return `<a class="stn${s ? '' : ' pl'}${o ? ' op' : ' lk'}${v.host ? ' host' : ''}" data-l="${s ? (s-1)%5+1 : ''}" href="#${v.id}"${v.id === cur.id ? ' aria-current="true"' : ''} title="${esc(v.n)}${o ? '' : ' (zárva)'}"><i>${s || ''}</i><span>${esc(v.n)}${o ? '' : '<span class="sr"> (zárva)</span>'}</span></a>`; }).join('');
-  $('#who').innerHTML = DEMO ? `<label class="row" style="gap:6px;font-size:.8rem;font-weight:700;flex-wrap:nowrap" for="me"><span class="lbl">Szereplő</span> <select id="me">${opt(P, S.me)}</select></label>` : `<span class="chip line">${esc(P[S.me])}${isHost() ? ' · házigazda' : ''}</span>`;
+  $('#who').innerHTML = DEMO ? `<label class="row" style="gap:6px;font-size:.8rem;font-weight:700;flex-wrap:nowrap" for="me"><span class="lbl">Szereplő</span> <select id="me">${opt(P, S.me)}</select></label>` : `<span class="chip line">${esc(P[S.me])}${isHost() ? ' · házigazda' : ''}</span><button class="btn small" data-act="leave" title="Közös vagy kölcsön gépen használd: ezután csak a személyes linkeddel lehet újra belépni">Kilépés</button>`;
   $('#proto').innerHTML = !DEMO ? '' : `<span class="chip prop">demó · mintaadat</span><b>Fázis:</b>` +
     PHASES.map(p => `<button class="btn small" data-act="dphase" data-v="${p[0]}" aria-pressed="${S.phase === p[0]}">${p[1]}</button>`).join('') +
     `<span class="mut">A házigazda: Stefanie. Szereplőt a fejlécben váltasz.</span><button class="btn small" data-act="reset" style="margin-left:auto">Mintaadatok visszaállítása</button>`;
@@ -421,7 +421,7 @@ const CLEAN = {
     : null,
   kudos: d => ({text:cT(d.text)}),
   mark: d => ({m:cMap(d.m, 600, v => [0, 1, 2].filter(i => cA(v, 3).includes(i)))}),
-  vote: d => ({v:cMap(d.v, 20, v => cN(v, 0, 3, null))}),
+  vote: d => { let left = 3; return {v:cMap(d.v, 20, v => { const n = Math.min(cN(v, 0, 3, 0), left); left -= n; return n || null; })}; },   /* személyenként összesen három szavazat, akármit küld a kliens */
   tip: d => ({g:cP(d.g)}),
   cvote: d => ({ids:cA(d.ids, 60).map(cId).filter(Boolean)}),
   word: d => ({a:cT(d.a, 24), b:cT(d.b, 24)}),
@@ -431,10 +431,23 @@ const CLEAN = {
   fcard: d => ({how:cT(d.how), first:cT(d.first), sign:cT(d.sign), need:cT(d.need), not:cT(d.not)}),
   letter: d => ({text:cT(d.text, 20000), sealed:!!d.sealed})
 };
+/* a közös állapotot csak a házigazda írhatja; ettől még ne tudjon egy hibás vagy rosszindulatú állapot kódot futtatni vagy összeomlást okozni */
+function cleanState(d) {
+  d = cO(d); const g = cO(d.guess), sh = cO(d.sheet), tm = cO(d.timer), dr = cO(d.draw), draw = {};
+  const flags = o => cMap(o, 400, v => v ? true : null), byP = (o, f) => { const r = {}; Object.keys(cO(o)).forEach(k => { if (cP(k)) { const v = f(o[k]); if (v != null) r[k] = v; } }); return r; };
+  const rows = (l, n) => cA(l, n).map(cO).map(x => ({text:cT(x.text, 600), who:cT(x.who, 120)}));
+  DRAWS.forEach(x => { const g2 = cA(dr[x.k], 10).map(m => cA(m, 10).map(cP).filter(Boolean)).filter(m => m.length); if (g2.length) draw[x.k] = g2; });
+  return {phase:['kitoltes', 'lezarva', 'nap', 'utana'].includes(d.phase) ? d.phase : 'kitoltes', block:cN(d.block, 0, AGENDA.length - 1, 0), vote:['merge', 'vote', 'closed'].includes(d.vote) ? d.vote : 'merge',
+    marketShown:!!d.marketShown, three:cT(d.three, 600), seals:SEALS.map((_, i) => { const x = cO(cA(d.seals, 7)[i]); return {open:!!x.open, at:cTs(x.at) || null}; }),
+    reopen:byP(d.reopen, v => v ? true : null), env:byP(d.env, v => cN(v, 0, 20, null)), envSel:cP(d.envSel), guess:{i:cN(g.i, 0, 500, 0), shown:flags(g.shown)},
+    merged:cMap(d.merged, 60, cId), hi:flags(d.hi), wishFocus:cMap(d.wishFocus, 200, v => cN(v, 0, 5, null)),
+    sheet:{req:rows(sh.req, 5), com:rows(sh.com, 5), dec:rows(sh.dec, 3), first90:cT(sh.first90, 1000), owners:cT(sh.owners, 300)},
+    parking:cA(d.parking, 100).map(x => cT(x, 400)), todo:cA(d.todo, 100).map(x => cT(x, 400)), timer:cTs(tm.end) ? {end:tm.end, label:cT(tm.label, 120)} : null, draw};
+}
 function cleanDocs(docs) {
   return cA(docs, 5000).map(d => {
     if (!d || typeof d.kind !== 'string') return null;
-    if (d.kind === 'state') return d.owner === '-' && d.key === 'main' ? {kind:'state', owner:'-', key:'main', data:cO(d.data)} : null;   /* csak a házigazda írhatja */
+    if (d.kind === 'state') return d.owner === '-' && d.key === 'main' ? {kind:'state', owner:'-', key:'main', data:cleanState(d.data)} : null;
     const f = CLEAN[d.kind]; if (!f || !cId(d.key) || !(d.owner === '-' || cP(d.owner))) return null;
     const data = f(cO(d.data), d.key); return data ? {kind:d.kind, owner:d.owner, key:d.key, data} : null;
   }).filter(Boolean);
@@ -493,7 +506,7 @@ function toDocs(s) {
     put('fill', id, '5', {done:ws.filter(w => w.text.trim()).length === 5, wishes:ws.map(w => ({id:w.id, text:w.text, focus:open6 ? w.f0 : w.focus, role:w.role}))});
     put('fill', id, '6', {done:vs.filter(v => v.level < 2 && v.text.trim()).length === 2, visions:vs.map(v => v.text)});
     put('fill', id, '7', {done:s.noBlock[me] || bs.some(b => b.want.trim()), none:!!s.noBlock[me], blockers:bs.map(b => ({id:b.id, want:b.want, block:b.block, result:b.result}))});
-    s.kudos.filter(k => k.from === me && k.text.trim()).forEach(k => put('kudos', id, pid(k.to), {text:k.text}));
+    s.kudos.filter(k => k.from === me && (k.text.trim() || BASE['kudos|' + id + '|' + pid(k.to)])).forEach(k => put('kudos', id, pid(k.to), {text:k.text.trim() ? k.text : ''}));   /* kiürített köszönetet nem törlünk, csak üresre írunk: a törlés eseménye az élő csatornán elárulná, ki kinek írt */
     const v = {}; s.succ.forEach(x => { const n = x.votes.filter(p => p === me).length; if (n) v[x.id] = n; }); put('vote', id, 'main', {v});
   }
   Object.keys(s.guess.tips).forEach(k => { const i = k.lastIndexOf('_'); if (+k.slice(i + 1) === me && s.guess.tips[k] >= 0) put('tip', id, k.slice(0, i), {g:pid(s.guess.tips[k])}); });
@@ -614,6 +627,7 @@ const A = {
   dphase: d => { BE.force({phase:d.v}); refresh(true); },
   export: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({keszult:new Date().toISOString(), osszefoglalo:summaryText(), adatok:Object.values(toDocs(S)).filter(d => d.kind !== 'letter')}, null, 2)], {type:'application/json'})); a.download = 'idokapszula-2026.json'; a.click(); toast('A fájl a letöltések között van'); },
   stage: () => { S.ui.stage = !S.ui.stage; },
+  leave: () => ask('Kilépsz ezen az eszközön? A válaszaid megmaradnak; visszalépni a személyes linkeddel tudsz.', 'Kilépek', () => { Promise.resolve(BE.leave && BE.leave()).catch(() => {}).then(() => { location.hash = ''; location.reload(); }); }),
   reset: () => ask('Minden beírt adat elvész, és visszaállnak a mintaadatok. Biztos?', 'Visszaállítom', () => { BE.reset(); location.hash = '#kezdolap'; refresh(true); toast('Mintaadatok visszaállítva'); }),
   step: d => { S.step = Math.max(1, Math.min(7, +d.v)); }, block: d => { S.block = Math.max(0, Math.min(AGENDA.length-1, +d.v)); },
   reopen: d => { S.reopen[+d.v] = !S.reopen[+d.v]; },
