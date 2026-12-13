@@ -31,8 +31,8 @@ const SUGG = [['MVP-folyamat kidolgozása',1],['Journey MVP',1],['Tudásforrás'
   ['Diskurzusradar',2],['Market Intelligence platform',2],['Telekom mobilitási pilot',2],['FutureWatch trendfigyelő',2],['Álláspiaci helyzetkép',2],['HR-díjtérkép',2],['Oddsfigyelő kísérlet',2],
   ['InnoPUB előkészítése',3],['Élményapp prototípus',3],['Tudtad-e aloldal',3],['Láthatatlan réteg kutatás',3],
   ['KPI-szótár',4],['Ötlettár-elemzés',4],['Innovációs érettségfelmérés vállalati szinten',4],['Innovációs érettségfelmérés IG-n belül',4],['2027-es innovációs terv',4],
-  ['CoLab Műhely szervezése',5],['InnoChallenge lebonyolítása',5],['EFOTT',5],['Egyetemi kapcsolati rendszer',5],['Külsős innovatív cégek',5],['HR projektek/kezdeményezések',5],['InnovationHUB platform',5],['AI Sandbox',5],['FDJ-tudáscsere',5],['GZ heti meeting',5],['Digital Human',5],['Innolab FL',5],['Igazgatósági eredménybemutató',5],
-  ['Reputációs munkacsoport',0],['Láthatatlan réteg',0],['Stratégiai anyagok gyártása',0],['Hackathon',0],['HÖOK',0]];
+  ['CoLab Műhely szervezése',5],['InnoChallenge lebonyolítása',5],['EFOTT',5],['Egyetemi kapcsolati rendszer',5],['Külsős innovatív cégek',5],['HR projektek/kezdeményezések',5],['InnovationHUB platform',5],['AI Sandbox',5],['FDJ-tudáscsere',5],['GZ heti meeting',5],['Digital Human',5],['Innolab FL',5],['Igazgatósági eredménybemutató',5],['Stratégiai anyagok gyártása',5],['Hackathon',5],['HÖOK',5],
+  ['Reputációs munkacsoport',0],['Láthatatlan réteg',0]];
 const SEALS = [
   {id:1,name:'Mivel foglalkoztam',view:'ev-fal',t:'10:20'},{id:2,name:'Kedvencek',view:'kitalalod',t:'11:35'},
   {id:3,name:'Közös siker',view:'kozos-siker',t:'11:50'},{id:4,name:'Köszönetek',view:'koszonetfal',t:'12:15'},
