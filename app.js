@@ -12,6 +12,19 @@ const PF = () => PEOPLE.map((_, i) => i).filter(PRE);
 const NPRE = () => PF().length;
 const FOCUS = ['Egyéb','Mandátum és MVP-gyár','Intelligencia-réteg','Élményökoszisztéma','Mérhetőség és governance','Szervezeti beágyazódás'];
 const FSHORT = ['Egyéb','1 · MVP-gyár','2 · Intelligencia','3 · Élmény','4 · Mérhetőség','5 · Beágyazódás'];
+/* A fókuszok rövid magyarázata a kitöltéshez (forrás: a 2027-es oldal). [mit jelent, 2026-os példák, 2027-es példák] */
+const FHELP = [
+  ['Ami egyik fókuszba sem illik: napi működés, eseti kérések, adminisztráció. Ha bizonytalan vagy, inkább a legközelebbi fókuszt válaszd.', 'osztályszintű adminisztráció, eseti vezetői kérés, beszerzési ügyintézés', 'olyan ötlet, amely egyik fókuszhoz sem köthető'],
+  ['A feltétel: kimondjuk, mit építhet az osztály önállóan, és mikor lép be az INI. Saját út az ötlettől a működő MVP-ig az Innovációs Zónában.', 'prototípus vagy MVP építése, az MVP-folyamat kidolgozása, egyeztetés az INI-vel vagy a BI-val a keretekről', 'egy MVP végigvitele pilotig, zónaszabályzat megírása, startup-pilot előre rögzített sikerfeltétellel'],
+  ['Korai jelzés a vezetésnek: piaci, iparági és belső adatok egy helyen, hogy a döntések adatra épüljenek.', 'Diskurzusradar, Telekom mobilitási pilot, Market Intelligence platform, iparági trendfigyelés', 'havi vezetői MI-briefing, Telekom-pilot GO/NO-GO, Diskurzusradar szakterületi nézetek'],
+  ['Fiatal felnőttek és az erős középréteg bevonzása és megtartása. Két zászlóshajó: az InnoPUB (élő) és az Élményapp (digitális).', 'InnoPUB előkészítése, Élményapp-koncepció, kutatás a nem játszó rétegről, partnerségek', 'InnoPUB nyitás és programok, Élményapp RFI és RFP, felelős játék (safe play) réteg, közönség által választott jó ügy'],
+  ['A bizonyíték: számokkal igazoljuk, mit hoznak az MVP-k és az ötletek. KPI-k, értékelőrendszer, dashboard, ötlettár-átfutás.', 'ötlettár-audit, innovációs érettségfelmérés, riportok és kimutatások, értékelési szempontok', 'KPI-szótár, élő dashboard egy adatforrásból, az ötletek átfutási idejének rövidítése'],
+  ['A hordozó: így jut el az innováció a szakterületekhez és a kollégákhoz. Események, platform és belső AI-képesség.', 'CoLab Műhely, InnoChallenge, InnovationHUB platform, AI Sandbox, belső képzés vagy előadás', 'negyedéves CoLab Műhely, az InnovationHUB platform élesítése, AI-közösség, InnoChallenge-forduló']
+];
+let fhOpen = true;
+const focusHelp = yr => `<details class="fhelp" id="fhelp"${fhOpen ? ' open' : ''}><summary>Mi az öt fókusz? Rövid leírás és példák</summary>
+  <p class="fh-lead">${yr === 26 ? 'Minden tételnél azt a fókuszt válaszd, amelyhez a munka leginkább tartozott.' : 'Minden sornál azt a fókuszt válaszd, amelyet a dolog leginkább előrevisz.'} A példák csak támpontok; ha valami kettőhöz is illik, a fontosabbat jelöld.</p>
+  <div class="fh-grid">${[1, 2, 3, 4, 5, 0].map(f => `<div class="fh" data-l="${f || ''}"><b>${f ? f + ' · ' : ''}${esc(FOCUS[f])}</b><span>${esc(FHELP[f][0])}</span><small><i>Például${yr === 26 ? ' 2026-ból' : ' 2027-re'}:</i> ${esc(FHELP[f][yr === 26 ? 1 : 2])}</small></div>`).join('')}</div></details>`;
 const QS = ['Q1','Q2','Q3','Q4'];
 const SEALS = [
   {id:1,name:'Mivel foglalkoztam',view:'ev-fal',t:'10:20'},{id:2,name:'Kedvencek',view:'kitalalod',t:'11:35'},
@@ -128,7 +141,7 @@ R.kitoltes = () => {
   const sel = (k, id, f, arr, cur) => `<select data-k="${k}" data-id="${id}" data-f="${f}" data-num="1"${dis(ok)}>${opt(arr, cur)}</select>`;
   let b = '';
   if (st === 1) {
-    b = `<p class="note"><b>1. kérdés.</b> Írd össze tételesen, mivel foglalkoztál 2026-ban. Munkacím elég; bizalmas üzleti részlet és játékosadat ne kerüljön bele.</p>` +
+    b = `<p class="note"><b>1. kérdés.</b> Írd össze tételesen, mivel foglalkoztál 2026-ban. Munkacím elég; bizalmas üzleti részlet és játékosadat ne kerüljön bele.</p>` + focusHelp(26) +
       S.entries.filter(e => e.who === p).map(e => `<div class="qline"><label class="f">Tétel${fld('entries', e.id, 'text', e.text, 'pl. InnoChallenge lebonyolítása')}</label><label class="f">Mikor${sel('entries', e.id, 'q', QS, e.q)}</label><label class="f">Fókusz${sel('entries', e.id, 'focus', FSHORT, e.focus)}</label><button class="btn small" data-act="del" data-k="entries" data-id="${e.id}"${dis(ok)} aria-label="Tétel törlése">Törlés</button>
         <div class="row" style="grid-column:1/-1"><span style="font-size:.8rem;font-weight:700;color:var(--fg-2)">Kivel:</span>${P.map((n, i) => i === p || !PRE(i) ? '' : `<button class="btn small" data-act="with" data-id="${e.id}" data-p="${i}" aria-pressed="${e.with.includes(i)}"${dis(ok)}>${esc(n)}</button>`).join('')}</div></div>`).join('') +
       `<div class="row" style="margin-top:12px"><button class="btn" data-act="add-entry"${dis(ok)}>+ Új tétel</button></div>`;
@@ -144,7 +157,7 @@ R.kitoltes = () => {
     b = `<p class="note"><b>4. kérdés.</b> Mindenkinek egy pozitív dolog, amit kiemelnél vele kapcsolatban, vagy amit megköszönnél. Névvel jelenik meg, és a napon te olvasod fel. Segít, ha így kezded: „Köszönöm, hogy amikor…” vagy „Azt tanultam tőled, hogy…”.</p><div class="cols" style="--n:2">` +
       S.kudos.filter(k => k.from === p).map(k => `<label class="f"><span>${esc(P[k.to])} <i data-cnt="${k.id}">${k.text.length} / 300</i></span>${fld('kudos', k.id, 'text', k.text, 'Egy konkrét helyzet, amiért hálás vagy', true, 300)}</label>`).join('') + `</div>`;
   } else if (st === 5) {
-    b = `<p class="note"><b>5. kérdés.</b> Öt konkrét dolog, amivel 2027-ben foglalkoznál. Jelöld, melyik fókuszhoz tartozik, és hogy vezetnéd-e.</p>` +
+    b = `<p class="note"><b>5. kérdés.</b> Öt konkrét dolog, amivel 2027-ben foglalkoznál. Jelöld, melyik fókuszhoz tartozik, és hogy vezetnéd-e.</p>` + focusHelp(27) +
       S.wishes.filter(w => w.who === p).map((w, i) => `<div class="qline wish"><label class="f">${i+1}. dolog${fld('wishes', w.id, 'text', w.text, 'Konkrétan mit?')}</label><label class="f">Fókusz${sel('wishes', w.id, 'focus', FSHORT, w.focus)}</label><label class="f">Szerep<select data-k="wishes" data-id="${w.id}" data-f="role"${dis(ok)}><option value="lead"${w.role === 'lead' ? ' selected' : ''}>vezetném</option><option value="join"${w.role === 'join' ? ' selected' : ''}>részt vennék</option></select></label></div>`).join('');
   } else if (st === 6) {
     const lv = ['Én: mikor lennék elégedett magammal?','Csapat: mikor lennék elégedett velünk?','SZRT: mikor lennék elégedett a céggel? (nem kötelező)'];
@@ -604,5 +617,6 @@ document.addEventListener('input', ev => {
   const sv = $('#saved'); if (sv) sv.textContent = 'Mentés…';
 });
 document.addEventListener('change', ev => { if (/^word-/.test(ev.target.id)) render(); });
+document.addEventListener('toggle', ev => { if (ev.target.id === 'fhelp') fhOpen = ev.target.open; }, true);
 window.addEventListener('hashchange', () => { if (/^#join=/.test(location.hash)) return boot(); render(); window.scrollTo(0, 0); });
 boot();

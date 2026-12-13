@@ -372,6 +372,15 @@ body.deck { height: 100%; overflow: hidden; }
   details.fc { border-top: 1px dashed var(--line); padding-top: 8px; }
   details.fc summary { cursor: pointer; font-weight: 700; font-size: .88rem; min-height: 32px; }
   details.fc .f { margin-top: 8px; }
+  details.fhelp { margin-top: 12px; border: 1px dashed var(--line); border-radius: var(--r2); padding: 6px 16px; }
+  details.fhelp[open] { padding-bottom: 16px; }
+  details.fhelp summary { cursor: pointer; font-weight: 700; font-size: .92rem; min-height: 36px; display: flex; align-items: center; gap: .5em; color: var(--accent); }
+  details.fhelp .fh-lead { font-size: .88rem; color: var(--fg-2); margin: 2px 0 12px; max-width: 80ch; }
+  .fh-grid { display: grid; gap: 10px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .fh { display: grid; gap: 6px; align-content: start; background: var(--surface-2); border-left: 4px solid var(--pc, var(--line)); border-radius: 0 var(--r1) var(--r1) 0; padding: 10px 14px; font-size: .86rem; min-width: 0; }
+  .fh b { font-size: .92rem; } .fh small { color: var(--fg-2); font-size: .82rem; } .fh small i { font-style: normal; font-weight: 700; }
+  @media (max-width: 1100px) { .fh-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (max-width: 720px) { .fh-grid { grid-template-columns: minmax(0, 1fr); } }
   .sheet { display: grid; gap: 12px; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .words { display: flex; flex-wrap: wrap; gap: 10px 22px; align-items: baseline; }
   .words b { font-family: var(--display); font-weight: 800; line-height: 1.1; color: var(--pc, var(--fg)); }
