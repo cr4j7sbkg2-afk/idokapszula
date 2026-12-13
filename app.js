@@ -21,7 +21,7 @@ const FHELP = [
   ['A bizonyíték: számokkal igazoljuk, mit hoznak az MVP-k és az ötletek. KPI-k, értékelőrendszer, dashboard, ötlettár-átfutás.', 'ötlettár-audit, innovációs érettségfelmérés, riportok és kimutatások, értékelési szempontok', 'KPI-szótár, élő dashboard egy adatforrásból, az ötletek átfutási idejének rövidítése'],
   ['A hordozó: így jut el az innováció a szakterületekhez és a kollégákhoz. Események, platform és belső AI-képesség.', 'CoLab Műhely, InnoChallenge, InnovationHUB platform, AI Sandbox, belső képzés vagy előadás', 'negyedéves CoLab Műhely, az InnovationHUB platform élesítése, AI-közösség, InnoChallenge-forduló']
 ];
-let fhOpen = true;
+let fhOpen = !(window.matchMedia && window.matchMedia('(max-width: 720px)').matches);   /* telefonon csukva indul, hogy a beviteli mező ne csússzon messze le */
 const focusHelp = yr => `<details class="fhelp" id="fhelp"${fhOpen ? ' open' : ''}><summary>Mi az öt fókusz? Rövid leírás és példák</summary>
   <p class="fh-lead">${yr === 26 ? 'Minden tételnél azt a fókuszt válaszd, amelyhez a munka leginkább tartozott.' : 'Minden sornál azt a fókuszt válaszd, amelyet a dolog leginkább előrevisz.'} A példák csak támpontok; ha valami kettőhöz is illik, a fontosabbat jelöld.</p>
   <div class="fh-grid">${[1, 2, 3, 4, 5, 0].map(f => `<div class="fh" data-l="${f || ''}"><b>${f ? f + ' · ' : ''}${esc(FOCUS[f])}</b><span>${esc(FHELP[f][0])}</span><small><i>Például${yr === 26 ? ' 2026-ból' : ' 2027-re'}:</i> ${esc(FHELP[f][yr === 26 ? 1 : 2])}</small></div>`).join('')}</div></details>`;

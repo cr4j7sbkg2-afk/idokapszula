@@ -154,6 +154,8 @@ with sync_playwright() as pw:
     # --- minden nézet, mobil szélesség ---
     m = br.new_context(viewport={'width': 390, 'height': 800}, reduced_motion='reduce'); mp = m.new_page(); mp.on('pageerror', lambda e: errs.append('mobil: ' + str(e)))
     mp.goto(URL); mp.wait_for_selector('#me'); mp.select_option('#me', label='Stefanie'); mp.wait_for_timeout(300); mp.click('[data-act=dphase][data-v=utana]'); mp.wait_for_timeout(400)
+    mp.evaluate("location.hash = '#kitoltes'"); mp.wait_for_timeout(300)
+    ok('mobil: a fókuszmagyarázat csukva indul, de kinyitható', mp.get_attribute('#fhelp', 'open') is None and (mp.click('#fhelp summary') or True) and mp.get_attribute('#fhelp', 'open') is not None)
     for v in ['kezdolap','kitoltes','egy-szo','ev-fal','kitalalod','kozos-siker','koszonetfal','cimlap','fokuszterkep','keres-lap','piacter','level','osszefoglalo','hazigazda']:
         mp.evaluate("v => location.hash = '#' + v", v); mp.wait_for_timeout(200)
         w = mp.evaluate('document.documentElement.scrollWidth')
