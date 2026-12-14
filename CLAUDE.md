@@ -18,7 +18,7 @@ Statikus webapp (GitHub Pages) Supabase-adatbázissal. Build lépés nincs. A fe
 - Beágyazott `<script>` és `on…=` eseménykezelő nem használható (az `index.html` CSP-je tiltja); külső forrásból ne tölts be semmit.
 - A `service_role` kulcs és a belépőkódok ne kerüljenek a repóba.
 - Az `index.html` stílusa az InnovationHUB vonaltérkép-arculat: színt csak a meglévő CSS-változókkal adj meg, és világos, sötét módban is nézd meg.
-- Az ünnepi mód (`html.xmas`, az InnoXmas-látvány: `art/` háttérképek, Shrikhand, Shantell Sans, Atkinson betűk) a téma-változókat írja át egy külön CSS-blokkban; új színt ott is csak változóként vegyél fel, és ünnepi módban is nézd meg világos, sötét és mobil nézetben. Nyomtatásra nem hathat.
+- Az ünnepi mód (`html.xmas`, az InnoXmas-látvány: `art/` háttérképek és a felső sáv karácsonyi logója (`art/logo-xmas.webp`), Shrikhand, Shantell Sans, Atkinson betűk) a téma-változókat írja át egy külön CSS-blokkban; új színt ott is csak változóként vegyél fel, és ünnepi módban is nézd meg világos, sötét és mobil nézetben. Nyomtatásra nem hathat.
 
 - Háromféle résztvevő van: kitöltő (`PRE`), új kolléga rövid lappal (`MINI`) és vendég (`GUEST`). Ha valamelyik szabályán változtatsz, a `schema.sql` (`can_fill`, `can_mini`, `summary`), a `backend.js` tükre és mindkét teszt együtt változzon.
 
