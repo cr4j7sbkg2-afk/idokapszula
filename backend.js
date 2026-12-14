@@ -21,12 +21,13 @@ window.Backend = (function () {
     const st = () => (rows[K('state', '-', 'main')] || { data: {} }).data;
     const phase = () => st().phase || 'kitoltes';
     const sealOpen = n => phase() === 'utana' || !!(st().seals && st().seals[n - 1] && st().seals[n - 1].open);
-    const fillSeal = k => ({ 1: 1, 2: 2, 3: 3, 5: 6, 6: 5, 7: 7 })[k] || 99;
+    const fillSeal = k => ({ 1: 1, 2: 2, 3: 3, 5: 6, 6: 5, 7: 7, n: 5 })[k] || 99;
     const P = id => people.find(p => p.id === id);
     const all = () => Object.values(rows);
     const nonEmpty = r => String(r.data.text || '').trim() !== '';
     const kudosRank = (from, to) => all().filter(r => r.kind === 'kudos' && r.key === to && nonEmpty(r) && P(r.owner).ord < P(from).ord).length;
     const canFill = me => P(me).has_prefill && (phase() === 'kitoltes' || !!(st().reopen || {})[me]);
+    const canMini = me => !P(me).has_prefill && !P(me).is_guest && (phase() === 'kitoltes' || !!(st().reopen || {})[me]);   /* új kolléga rövid lapja */
     const shown = ky => !!((st().guess || {}).shown || {})[ky];
     return {
       read(r, me) {
@@ -46,7 +47,7 @@ window.Backend = (function () {
         const nap = phase() === 'nap';
         switch (k) {
           case 'state': return P(me).is_host;
-          case 'fill': return o === me && canFill(me) && !sealOpen(fillSeal(ky));
+          case 'fill': return o === me && !sealOpen(fillSeal(ky)) && (canFill(me) || (canMini(me) && (ky === '5' || ky === 'n')));
           case 'kudos': return o === me && canFill(me) && !sealOpen(4);
           case 'tip': return o === me && nap && !shown(ky);
           case 'vote': return o === me && P(me).has_prefill && nap && st().vote === 'vote';
@@ -58,9 +59,9 @@ window.Backend = (function () {
       },
       summary(m) {
         const pre = people.filter(p => p.has_prefill), done = {}, korder = {}, tips = {};
-        pre.forEach(p => {
+        people.filter(p => !p.is_guest).forEach(p => {
           const k = all().filter(r => r.kind === 'kudos' && r.owner === p.id && nonEmpty(r)).length;
-          done[p.id] = all().filter(r => r.kind === 'fill' && r.owner === p.id && r.data.done).length + (k >= pre.length - 1 ? 1 : 0);
+          done[p.id] = all().filter(r => r.kind === 'fill' && r.owner === p.id && r.data.done).length + (p.has_prefill && k >= pre.length - 1 ? 1 : 0);
           korder[p.id] = all().filter(r => r.kind === 'kudos' && r.key === p.id && nonEmpty(r)).sort((a, b) => P(a.owner).ord - P(b.owner).ord).map(r => r.owner);
         });
         all().filter(r => r.kind === 'tip').forEach(r => { tips[r.key] = (tips[r.key] || 0) + 1; });
@@ -126,6 +127,10 @@ window.Backend = (function () {
       }
     }
     put('claim', 'beni', 'main', { lead: null, pair: 3, fan: 5 });
+    /* az új kolléga rövid lapja és a neki írt üdvözlések */
+    put('fill', 'beni', '5', { done: true, wishes: ['Saját AI-ügynök a heti riporthoz', 'Egy MVP végigkísérése az ötlettől a pilotig', 'Játékoskutatás a fiatal felnőttek körében', 'A CoLab Műhely szervezésében segíteni', 'Adatvizualizáció a Diskurzusradarhoz'].map((t, j) => ({ id: 'w_beni_' + j, text: t, focus: [5, 1, 3, 5, 2][j], role: 'join' })) });
+    put('fill', 'beni', 'n', { done: true, grow: 'Szeretnék magabiztosabban prezentálni, és megtanulni gyorsan prototípust építeni.', expect: 'Türelmes mentorokat és olyan feladatokat, ahol számít a véleményem.' });
+    ['Isten hozott! Kérdezz bátran, itt mindenki segít.', 'Örülünk, hogy jössz. Az első kávé az enyém.', 'Üdv a csapatban! Nálunk a félkész ötlet is ér.'].forEach((t, i) => put('kudos', id([1, 4, 6][i]), 'beni', { text: t }));
     return rows;
   }
 

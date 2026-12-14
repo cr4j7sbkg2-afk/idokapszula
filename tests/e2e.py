@@ -104,7 +104,22 @@ with sync_playwright() as pw:
     host.click('[data-act=draw][data-v=red]'); host.wait_for_timeout(200); ok('újrasorsolás előtt megerősítést kér', host.locator('[data-modal=yes]').is_visible()); host.click('[data-modal=no]'); host.wait_for_timeout(200)
     ok('megszakított újrasorsolás nem változtat', host.evaluate("JSON.stringify(S.draw.red)") == __import__('json').dumps(d['red'], separators=(',', ':')))
     ok('a házigazda sem kapja meg mások kitöltését', host.evaluate("async () => (await BE.load()).docs.filter(d => (d.kind === 'fill' || d.kind === 'kudos') && d.owner !== 'stefanie').length") == 0)
-    beni = page('Beni'); ok('Beni: nincs kitöltése, de be van léptetve', 'nincs előzetes kitöltésed' in txt(beni)); go(beni, 'kitoltes'); ok('Beni: a kitöltés nézet elmagyarázza', 'Találkozunk a napon' in txt(beni))
+    # --- az új kolléga rövid lapja ---
+    beni = page('Beni'); ok('Beni: a kezdőlapon kétlépéses kitöltés várja', '/ 2 lépés' in txt(beni) and 'nincs előzetes kitöltésed' not in txt(beni))
+    go(beni, 'kitoltes'); ok('Beni: rövid lap öt témával, példákkal', 'Isten hozott, Beni' in txt(beni) and beni.locator('.qline input[data-k=wishes]').count() == 5 and (beni.get_attribute('.qline input[data-k=wishes] >> nth=0', 'placeholder') or '').startswith('pl.'))
+    beni.fill('.qline input[data-k=wishes] >> nth=0', 'Beni tesztelt témája 789'); beni.wait_for_timeout(1200); beni.click('#steps button >> nth=1'); beni.wait_for_timeout(300)
+    beni.fill('#mini-grow', 'Tesztelt fejlődési cél'); beni.wait_for_timeout(1200); beni.reload(); beni.wait_for_selector('#me'); go(beni, 'kitoltes')
+    ok('Beni: a rövid lap mentődik', beni.input_value('.qline input[data-k=wishes] >> nth=0') == 'Beni tesztelt témája 789' and (beni.click('#steps button >> nth=1') or True) and beni.input_value('#mini-grow') == 'Tesztelt fejlődési cél')
+    ok('pecsét előtt a házigazda sem kapja meg az új kolléga lapját', host.evaluate("async () => (await BE.load()).docs.filter(d => d.kind === 'fill' && d.owner === 'beni').length") == 0)
+    go(host, 'hazigazda'); ok('házigazda: az új kolléga is szerepel az ellenőrző táblában', 'új kolléga' in host.inner_text('table.tbl') and '/ 2' in host.inner_text('table.tbl') and 'üdvözlés' in host.inner_text('table.tbl'))
+    go(cs, 'kitoltes'); cs.click('#steps button >> nth=3'); cs.wait_for_timeout(300)
+    ok('4. lépés: az új kollégának üdvözlés írható, de nem kötelező', 'üdvözlés · nem kötelező' in txt(cs) and cs.locator('textarea[data-k=kudos]').count() == 9 and 'ok' in (cs.get_attribute('#steps button >> nth=3', 'class') or '').split())
+    cs.click('#steps button >> nth=4'); cs.wait_for_timeout(300); ok('5. lépés: a mezőkben példa áll', (cs.get_attribute('.qline.wish input >> nth=0', 'placeholder') or '').startswith('pl.'))
+    cs.click('#steps button >> nth=0'); cs.wait_for_timeout(300)
+    # --- karakterek és ünnepi mód ---
+    go(cs, 'kezdolap'); ok('karakterek: mindenki mellett megjelenik egy', cs.locator('#app .av').count() >= 10)
+    ok('ünnepi mód: alapból be van kapcsolva, és kikapcsolható', cs.get_attribute('#xmasbtn', 'aria-pressed') == 'true' and cs.evaluate("document.documentElement.classList.contains('xmas')") and (cs.click('#xmasbtn') or True) and cs.get_attribute('#xmasbtn', 'aria-pressed') == 'false' and not cs.evaluate("document.documentElement.classList.contains('xmas')"))
+    cs.click('#xmasbtn'); cs.wait_for_timeout(200)
     vg = page('Vendég'); ok('Vendég: a kezdőlap elmagyarázza a közös belépőt', 'Vendégként csatlakozol' in txt(vg)); go(vg, 'kitoltes'); ok('Vendég: nincs kitöltése', 'Találkozunk a napon' in txt(vg))
     dr = host.evaluate("['trio','pair','tab','red'].map(k => makeDraw(k).flat())")
     ok('a vendég nem kerül sorsolásba', all('vendeg' not in d for d in dr) and len(dr[0]) == 10 and len(dr[1]) == 10)
@@ -143,6 +158,7 @@ with sync_playwright() as pw:
     # --- 4. pecsét: köszönetek ---
     go(host, 'hazigazda'); host.click('[data-act=block][data-v="4"]'); host.click('[data-act=seal][data-v="4"]'); yes(host); host.wait_for_timeout(500)
     ok('4. pecsét után, léptetés előtt egy köszönet sem jön le a résztvevőnek', cs.evaluate("async () => (await BE.load()).docs.filter(d => d.kind === 'kudos' && d.owner !== 'csani').length") == 0)
+    ok('köszönetfal: az új kolléga is kap borítékot', host.locator('.env').count() == 10 and 'Beni' in host.inner_text('.envs'))
     host.click('.env >> nth=3'); host.wait_for_timeout(300); host.click('[data-act=env-next]'); host.wait_for_timeout(700)
     ok('házigazda: az első üzenet megjelenik szöveggel', host.locator('.kq blockquote').count() == 1 and '…' not in host.inner_text('.kq blockquote'))
     go(cs, 'koszonetfal'); cs.wait_for_timeout(700); ok('résztvevő: ugyanazt a borítékot látja', 'Csani borítékja' in txt(cs) and cs.locator('.kq').count() == 1)
@@ -151,6 +167,8 @@ with sync_playwright() as pw:
     # --- 5–7. pecsét, kérés-lap ---
     go(host, 'hazigazda'); host.click('[data-act=block][data-v="6"]')
     for n in (5, 6): host.click('[data-act=seal][data-v="%d"]' % n); yes(host); host.wait_for_timeout(300); go(host, 'hazigazda')
+    go(cs, 'cimlap'); cs.wait_for_timeout(600); ok('címlap: az új kolléga két válasza megjelenik', 'új kollégánk: beni' in txt(cs).lower() and 'Tesztelt fejlődési cél' in txt(cs))
+    go(cs, 'fokuszterkep'); cs.wait_for_timeout(400); ok('fókuszok: szófelhő és az új kolléga témája', cs.locator('.words.cloud b').count() > 4 and 'Beni tesztelt témája 789' in txt(cs))
     host.click('[data-act=block][data-v="7"]'); host.click('[data-act=seal][data-v="7"]'); yes(host); host.wait_for_timeout(400)
     go(cs, 'keres-lap'); cs.wait_for_timeout(500); cs.click('[data-act=kl][data-v=asztalok]'); cs.fill('form[data-t=A] input', 'Új kártya Csanitól'); cs.click('form[data-t=A] button'); cs.wait_for_timeout(500)
     cs.click('[data-act=star] >> nth=0'); cs.wait_for_timeout(500)
@@ -171,6 +189,8 @@ with sync_playwright() as pw:
     go(host, 'osszefoglalo'); ok('összefoglaló elkészül', 'A nap egy oldalon' in txt(host))
     go(cs, 'koszonetfal'); cs.wait_for_timeout(700)
     ok('a nap után a címzett a teljes lapját kapja meg', cs.evaluate("async () => (await BE.load()).docs.filter(d => d.kind === 'kudos' && d.key === 'csani').length") == 7)
+    go(cs, 'kezdolap'); cs.evaluate("window.print = () => { window.__printed = (window.__printed || 0) + 1; }; 0"); cs.click('[data-act=print][data-v=mine]'); cs.wait_for_timeout(300)
+    ok('saját lap: a neki írt üzenetek és a saját válaszai egy nyomtatható lapon', cs.locator('#print .pr-mine blockquote').count() == 7 and 'Tesztelt tétel 123' in cs.inner_text('#print') and cs.evaluate('window.__printed') == 1)
     ok('más borítékja a nap után nem jön le', cs.evaluate("async () => (await BE.load()).docs.filter(d => d.kind === 'kudos' && d.key !== 'csani' && d.owner !== 'csani').length") == 0)
     # --- minden nézet, mobil szélesség ---
     # --- nyomtatható lapok ---

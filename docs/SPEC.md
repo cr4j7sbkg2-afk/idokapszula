@@ -35,6 +35,28 @@ Az 1. pecsét feltörése után a kezdőlapon minden előzetes kitöltő személ
 
 Az Összefoglalóból három lap nyomtatható (vagy menthető PDF-be a böngésző nyomtatási ablakából): az egyoldalas Kérés-lap, a hat fókuszkártya (két oldal), és a teljes összefoglaló. A lap a rejtett `#print` elembe épül, a nyomtatási stílus csak azt mutatja; nyomtatás idejére az oldal világos témára vált.
 
+### Az új kolléga rövid lapja és az üdvözlések
+
+Akinek nincs előzetes kitöltése, de nem vendég (`has_prefill = false`, `is_guest = false`; most Beni), kétlépéses rövid lapot tölt ki: öt téma, amivel foglalkozna (fókusszal; `fill/5`, a 6. pecséttel nyílik, és a Fókuszok nézetben a többiek kívánságai mellé kerül), valamint két válasz magáról: miben fejlődne, mit vár a csapattól és a cégtől (`fill/n`, az 5. pecséttel nyílik, a Címlapon jelenik meg). Köszönetet nem ír, a közös sikerről nem szavaz, „vezetném” zsetont nem tesz.
+
+A kitöltők a 4. lépésben neki is írhatnak üdvözlést; ez nem kötelező, a lépés nélküle is kész. Az új kolléga is kap borítékot a Köszönetfalon, a szabályok ugyanazok, mint a többieknél.
+
+### Karakterek
+
+Mindenki mellett megjelenik egy karakter (fejléc, „Ki van kész”, borítékok, „A te 2026-od”, saját lap). A `people/people.js` adja meg, kinek van képe a `people/` mappában; akinek nincs, rajzolt manót kap a saját színével. A fájlnevet a kliens ellenőrzi, kép csak a saját oldalról tölthető be.
+
+### Ünnepi mód
+
+A fejléc „Ünnepi mód” kapcsolója (alapból be, a választást a böngésző megjegyzi): hóesés, konfetti a pecsétfeltörésnél, a közös sikerek kihirdetésénél, a levél lepecsételésénél és a nap zárásánál, valamint ajándékként megjelenő borítékok. Csökkentett mozgás beállításnál a hó és a konfetti nem fut. Hang nincs.
+
+### Saját lap
+
+A nap után (és a napon, ha a borítékja már teljesen megnyílt) mindenki kinyomtathatja vagy PDF-be mentheti a saját lapját: a neki írt üzeneteket és a saját válaszait. Csak olyan adatból épül, amelyet az illető amúgy is lát.
+
+### Szófelhő és példák
+
+A Fókuszok nézet tetején a kívánságok leggyakoribb (legalább kétszer szereplő) szavai jelennek meg. A kitöltés szabad szöveges mezőiben példák állnak („pl. …”).
+
 ### Sorsoló
 
 A házigazda-nézetben négy sorsolás indítható, bármelyik fázisban: triók az 1. blokkhoz, párok a sétához, három asztal a fő műhelyhez (az első név az asztalgazda; a házigazda nem lehet az), és a vörös csapat három szerepe (a házigazda nélkül). Az eredmény a közös állapotban (`state.draw`) él, és mindenki a kezdőlapon látja, a saját helyét kiemelve. Újrasorsolás előtt megerősítést kér.

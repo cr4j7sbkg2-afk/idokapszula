@@ -64,10 +64,15 @@ $$ select phase() = 'utana' or coalesce((st()->'seals'->(n - 1)->>'open')::boole
 
 -- a kitöltés lépése melyik pecsét alatt nyílik (az 5. lépés a 6., a 6. lépés az 5. pecsét)
 create or replace function fill_seal(k text) returns int language sql immutable as
-$$ select case k when '1' then 1 when '2' then 2 when '3' then 3 when '5' then 6 when '6' then 5 when '7' then 7 else 99 end $$;
+$$ select case k when '1' then 1 when '2' then 2 when '3' then 3 when '5' then 6 when '6' then 5 when '7' then 7 when 'n' then 5 else 99 end $$;   -- 'n': az új kolléga rövid lapja, a vízióval együtt nyílik
 
 create or replace function can_fill() returns boolean language sql stable security definer set search_path = public as
 $$ select has_prefill() and (phase() = 'kitoltes' or coalesce((st()->'reopen'->>me())::boolean, false)) $$;
+
+-- új kolléga (nincs előzetes kitöltése, de nem vendég): rövid lapot tölt ki, lásd can_write
+create or replace function can_mini() returns boolean language sql stable security definer set search_path = public as
+$$ select coalesce((select not has_prefill and not is_guest from people where id = me()), false)
+      and (phase() = 'kitoltes' or coalesce((st()->'reopen'->>me())::boolean, false)) $$;
 
 -- hányadik (0-tól) nem üres üzenet ez a címzett borítékjában, a feladók sorrendjében
 create or replace function kudos_rank(p_from text, p_to text) returns int language sql stable security definer set search_path = public as
@@ -99,7 +104,7 @@ $$ select me() is not null and case k
 create or replace function can_write(k text, o text, ky text) returns boolean language sql stable security definer set search_path = public as
 $$ select me() is not null and case k
      when 'state'  then is_host()
-     when 'fill'   then o = me() and can_fill() and not seal_open(fill_seal(ky))
+     when 'fill'   then o = me() and not seal_open(fill_seal(ky)) and (can_fill() or (can_mini() and ky in ('5', 'n')))
      when 'kudos'  then o = me() and can_fill() and not seal_open(4)
      when 'tip'    then o = me() and phase() = 'nap' and not coalesce((st()->'guess'->'shown'->>ky)::boolean, false)
      when 'vote'   then o = me() and has_prefill() and phase() = 'nap' and st()->>'vote' = 'vote'
@@ -180,13 +185,13 @@ $$ select case when me() is null then null else jsonb_build_object(
      'done', (select coalesce(jsonb_object_agg(p.id,
                 (select count(*) from docs d where d.kind = 'fill' and d.owner = p.id and (d.data->>'done')::boolean)
               + case when (select count(*) from docs d where d.kind = 'kudos' and d.owner = p.id and btrim(coalesce(d.data->>'text', '')) <> '')
-                          >= (select count(*) from people where has_prefill) - 1 then 1 else 0 end), '{}'::jsonb)
-              from people p where p.has_prefill),
+                          >= (select count(*) from people where has_prefill) - 1 and p.has_prefill then 1 else 0 end), '{}'::jsonb)
+              from people p where not p.is_guest),
      -- ki kinek írt köszönetet: a nap előtt csak a házigazda látja (a többieknek ez is árulkodó lenne)
      'korder', case when not (is_host() or phase() in ('nap', 'utana')) then '{}'::jsonb else (select coalesce(jsonb_object_agg(p.id,
                 (select coalesce(jsonb_agg(d.owner order by s.ord), '[]'::jsonb) from docs d join people s on s.id = d.owner
                   where d.kind = 'kudos' and d.key = p.id and btrim(coalesce(d.data->>'text', '')) <> '')), '{}'::jsonb)
-              from people p where p.has_prefill) end,
+              from people p where not p.is_guest) end,   -- az új kolléga is kap borítékot (üdvözlések)
      'voted', (select count(*) from docs d where d.kind = 'vote'
                 and (select coalesce(sum(value::int), 0) from jsonb_each_text(coalesce(d.data->'v', '{}'::jsonb))) >= 3),
      'ready', (select count(*) from docs d join people p on p.id = d.owner where d.kind = 'claim'

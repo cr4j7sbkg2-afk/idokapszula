@@ -70,8 +70,24 @@ select t_as('csani');
 select t_eq('a nap előtt a résztvevő nem látja, ki kinek írt köszönetet', (select count(*) from jsonb_object_keys(summary()->'korder')), 0);
 select t_fails('szabálytalan kulcsú sor nem írható', $q$insert into docs (kind, owner, key, data) values ('fill', 'csani', '1" onmouseover="x', '{}')$q$);
 select t_fails('túl nagy dokumentum nem írható', $q$update docs set data = jsonb_build_object('done', true, 'entries', '[]'::jsonb, 'x', repeat('a', 120000)) where kind = 'fill' and owner = 'csani' and key = '1'$q$);
+-- az új kolléga rövid lapja: csak az öt téma ('5') és a két válasz ('n') írható
 select t_as('beni');
-select t_fails('előzetes kitöltés nélküli személy nem tölthet ki', $q$insert into docs (kind, owner, key, data) values ('fill', 'beni', '1', '{}')$q$);
+select t_fails('az új kolléga a teljes kitöltést nem írhatja', $q$insert into docs (kind, owner, key, data) values ('fill', 'beni', '1', '{}')$q$);
+select t_fails('az új kolléga köszönetet nem ír', $q$insert into docs (kind, owner, key, data) values ('kudos', 'beni', 'csani', '{"text":"x"}')$q$);
+insert into docs (kind, owner, key, data) values ('fill', 'beni', '5', '{"done":true,"wishes":[]}');
+insert into docs (kind, owner, key, data) values ('fill', 'beni', 'n', '{"done":true,"grow":"a","expect":"b"}');
+select t_eq('az új kolléga rövid lapja menthető', (select count(*) from docs where kind = 'fill' and owner = 'beni'), 2);
+select t_as('vendeg');
+select t_fails('a vendég semmilyen kitöltést nem írhat', $q$insert into docs (kind, owner, key, data) values ('fill', 'vendeg', 'n', '{}')$q$);
+select t_as('csani');
+insert into docs (kind, owner, key, data) values ('kudos', 'csani', 'beni', '{"text":"Isten hozott"}');
+select t_eq('az új kolléga lapját a napig más nem látja', (select count(*) from docs where kind = 'fill' and owner = 'beni'), 0);
+select t_as('beni');
+select t_eq('a neki írt üdvözlést a napig ő sem látja', (select count(*) from docs where kind = 'kudos'), 0);
+select t_as('stefanie');
+select t_eq('összesítő: az új kolléga két kész lépése', (summary()->'done'->>'beni')::bigint, 2);
+select t_eq('összesítő: az új kolléga is kap borítékot', jsonb_array_length(summary()->'korder'->'beni')::bigint, 1);
+select t_eq('összesítő: a vendég nem szerepel', (select count(*) from jsonb_object_keys(summary()->'done') k where k = 'vendeg'), 0);
 reset role;
 select t_fails('be nem lépett felhasználó semmit nem lát', $q$do $d$ begin set local role authenticated; perform set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', true); if (select count(*) from docs) > 0 then raise exception 'lát'; end if; reset role; end $d$; select 1 where false$q$);
 commit;
@@ -104,6 +120,19 @@ select t_eq('1. pecsét után látszik az 1. lépés', (select count(*) from doc
 select t_eq('de a 2. lépés még nem', (select count(*) from docs where kind = 'fill' and owner = 'balazs' and key = '2'), 0);
 select t_as('balazs');
 select t_fails('feltört pecsét lépése újranyitva sem írható', $q$update docs set data = '{}' where kind = 'fill' and owner = 'balazs' and key = '1'$q$);
+
+-- az új kolléga lapja: a két válasz az 5., az öt téma a 6. pecséttel nyílik
+select t_as('csani');
+select t_eq('az 1. pecsét az új kolléga lapját nem nyitja', (select count(*) from docs where kind = 'fill' and owner = 'beni'), 0);
+select t_as('stefanie');
+update docs set data = jsonb_set(data, '{seals,4,open}', 'true') where kind = 'state';
+select t_as('csani');
+select t_eq('5. pecsét után látszik az új kolléga két válasza', (select count(*) from docs where kind = 'fill' and owner = 'beni' and key = 'n'), 1);
+select t_eq('de az öt témája még nem', (select count(*) from docs where kind = 'fill' and owner = 'beni' and key = '5'), 0);
+select t_as('beni');
+select t_fails('megnyílt lap már nem írható', $q$update docs set data = '{}' where kind = 'fill' and owner = 'beni' and key = 'n'$q$);
+select t_as('stefanie');
+update docs set data = jsonb_set(data, '{seals,4,open}', 'false') where kind = 'state';
 
 -- köszönetek: borítékonként, üzenetenként
 select t_as('stefanie');
@@ -193,6 +222,9 @@ update docs set data = data || '{"phase":"utana"}' where kind = 'state';
 select t_eq('a címzett minden neki írt köszönetet lát', (select count(*) from docs where kind = 'kudos' and key = 'stefanie'), 2);
 select t_as('judit');
 select t_eq('más nem látja a köszöneteket', (select count(*) from docs where kind = 'kudos'), 0);
+select t_as('beni');
+select t_eq('az új kolléga a nap után megkapja a neki írt üdvözlést', (select count(*) from docs where kind = 'kudos' and key = 'beni'), 1);
+select t_as('judit');
 select t_eq('a kitöltések mind láthatók', (select count(*) from docs where kind = 'fill' and owner = 'balazs'), 3);
 select t_eq('más levele továbbra sem látszik', (select count(*) from docs where kind = 'letter' and owner <> 'judit'), 0);
 select t_fails('a nap után nincs több írás', $q$insert into docs (kind, owner, key, data) values ('card', '-', 'Ax2', '{}')$q$);

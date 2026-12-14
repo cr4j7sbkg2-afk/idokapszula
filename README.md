@@ -94,6 +94,16 @@ pip install playwright && playwright install chromium
 python3 tests/e2e.py
 ```
 
+## Karakterképek
+
+Másold a képeket a `people/` mappába (négyzetes, kb. 400×400 képpont, WebP vagy PNG), és a `people/people.js` fájlban add meg, kihez melyik tartozik:
+
+```js
+window.IDOKAPSZULA_AVATARS = { stefanie: 'stefanie.webp', balazs: 'balazs.webp' };
+```
+
+Akinek nincs képe, rajzolt manót kap. A repó nyilvános, tehát a feltöltött képek is azok lesznek.
+
 ## Biztonság: hasznos lekérdezések a házigazdának
 
 A Supabase SQL Editorában futtathatók.

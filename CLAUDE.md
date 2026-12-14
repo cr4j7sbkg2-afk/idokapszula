@@ -19,6 +19,8 @@ Statikus webapp (GitHub Pages) Supabase-adatbázissal. Build lépés nincs. A fe
 - A `service_role` kulcs és a belépőkódok ne kerüljenek a repóba.
 - Az `index.html` stílusa az InnovationHUB vonaltérkép-arculat: színt csak a meglévő CSS-változókkal adj meg, és világos, sötét módban is nézd meg.
 
+- Háromféle résztvevő van: kitöltő (`PRE`), új kolléga rövid lappal (`MINI`) és vendég (`GUEST`). Ha valamelyik szabályán változtatsz, a `schema.sql` (`can_fill`, `can_mini`, `summary`), a `backend.js` tükre és mindkét teszt együtt változzon.
+
 ## Felépítés
 
 - `app.js`: `build(docs)` a szerver soraiból felépíti az `S` állapotot; a nézetek (`R.*`) ebből rajzolnak; a műveletek (`A.*`) az `S`-t módosítják; a `toDocs(S)` és a `push()` a változott sorokat visszaírja.
