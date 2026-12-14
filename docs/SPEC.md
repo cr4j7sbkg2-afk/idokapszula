@@ -45,9 +45,9 @@ A kitöltők a 4. lépésben neki is írhatnak üdvözlést; ez nem kötelező, 
 
 Mindenki mellett megjelenik egy karakter (fejléc, „Ki van kész”, borítékok, „A te 2026-od”, saját lap). A `people/people.js` adja meg, kinek van képe a `people/` mappában; akinek nincs, rajzolt manót kap a saját színével. A fájlnevet a kliens ellenőrzi, kép csak a saját oldalról tölthető be.
 
-### Ünnepi mód
+### InnoXmas (ünnepi mód)
 
-A fejléc „Ünnepi mód” kapcsolója (alapból be, a választást a böngésző megjegyzi): hóesés, konfetti a pecsétfeltörésnél, a közös sikerek kihirdetésénél, a levél lepecsételésénél és a nap zárásánál, valamint ajándékként megjelenő borítékok. Csökkentett mozgás beállításnál a hó és a konfetti nem fut. Hang nincs.
+A fejléc „InnoXmas” kapcsolója (alapból be, a választást a böngésző megjegyzi): az InnoXmas-látvány (karácsonyi falu háttér, papír-kártyák, cukorka-gombok, saját betűk), hóesés, konfetti a pecsétfeltörésnél, a közös sikerek kihirdetésénél, a levél lepecsételésénél és a nap zárásánál, valamint ajándékként megjelenő borítékok. Csökkentett mozgás beállításnál a hó és a konfetti nem fut. Hang nincs.
 
 ### Saját lap
 
