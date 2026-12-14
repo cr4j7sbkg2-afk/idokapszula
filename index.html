@@ -491,6 +491,103 @@ body.deck { height: 100%; overflow: hidden; }
   @media (max-width: 720px) { .how { grid-template-columns: minmax(0, 1fr); gap: 14px; } .how li { padding: 0 0 0 44px; } .how li::before { left: 13px; right: auto; top: 0; bottom: -14px; width: 4px; height: auto; } .how li:last-child::before { display: none; } }
   @media (max-width: 1100px) { .envs { grid-template-columns: repeat(5, minmax(0, 1fr)); } .cols { grid-template-columns: repeat(min(var(--n, 4), 3), minmax(0, 1fr)); } .stands, .sheet { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (max-width: 720px) { .envs { grid-template-columns: repeat(3, minmax(0, 1fr)); } .cols, .stands, .sheet { grid-template-columns: minmax(0, 1fr); } .qline, .qline.w3, .qline.fav, .qline.w2, .qline.wish { grid-template-columns: minmax(0, 1fr); } .ag > button { grid-template-columns: minmax(0, 1fr); gap: 2px; } .stn { flex-basis: 58px; } .stn span { display: none; } .stn[aria-current="true"] span { display: block; } .top .lbl, #stagebtn { display: none; } .span2 { grid-column: auto; } }
+  /* ───────── ünnepi mód · az InnoXmas 2026 látványvilága ─────────
+     Éjkék mézeskalács-falu, krémszínű „papír” kártyák piros öltéssel, cukorka-gombok, fólia-címsor.
+     Betű: Shrikhand (címek), Shantell Sans (kézírás), Atkinson Hyperlegible Next (törzs).
+     Az egész a téma-változók átírásával működik: a kártyákon belül a változók „papír” értéket kapnak,
+     így minden meglévő elem (jelvény, mező, vonal) magától átszíneződik. Nyomtatásra nem hat. */
+  @media screen {
+  html.xmas:root {
+    --x-red: #E0243A; --x-red-2: #FF5C74; --x-snow: #FFFDF8; --x-ink: #1D1B33; --x-stitch: rgba(224,36,58,.55);
+    --x-title: "Shrikhand", Georgia, serif; --display: "Shantell", "Comic Sans MS", cursive; --body: "Atkinson", "Figtree", system-ui, sans-serif;
+    --x-img: url(art/village-dim.webp);
+    --x-noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .35 0 0 0 0 .2 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+    --lime: #F2C14E; --sun: #F2C14E; --h1: #FF5C74; --h2: #F2C14E; --h3: #8FE3D1; --h4: #9CB8FF; --h5: #FF8FB1;
+    /* éjszaka (alap és sötét mód) */
+    --navy: #0A1030; --bg: #0A1030; --surface: #121B4A; --surface-2: #1C2A66; --fg: #FFFDF8; --fg-2: #D5DCF6; --line: #34427F;
+    --accent: #F2C14E; --accent-ink: #1D1B33; --accent-soft: #1A5B44;
+    --gold: #F2C14E; --gold-soft: #4A3B12; --orange: #FFA86B; --orange-soft: #4A2717;
+    --good: #8FE3D1; --warn: #F2C14E; --crit: #FF8FA0;
+    --c1: #FF5C74; --c2: #F2C14E; --c3: #8FE3D1; --c4: #9CB8FF; --c5: #FF8FB1;
+    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 22px 40px -22px rgba(0,0,0,.8); --card: rgba(18,27,74,.8); --card-line: #34427F; --ctl: #8C99D6;
+    --glow: radial-gradient(1200px 700px at 80% -10%, rgba(242,193,78,.10), transparent 60%), radial-gradient(900px 600px at 0% 30%, rgba(122,90,220,.16), transparent 60%);
+    --x-scene: linear-gradient(180deg, rgba(10,16,48,.5), rgba(10,16,48,.68) 55%, rgba(10,16,48,.86)), var(--x-img) center / cover no-repeat, linear-gradient(180deg, #0A1030, #121B4A 40%, #1C2A66);
+    --x-foil: linear-gradient(100deg, #FF8FB1 0%, #FFD3E2 18%, #F2C14E 34%, #FFF2C4 46%, #8FE3D1 60%, #9CB8FF 78%, #FF8FB1 100%);
+    --x-tshadow: 0 4px 18px rgba(5,8,30,.7);
+    color-scheme: dark;
+  }
+  @media (max-aspect-ratio: 3/4) { html.xmas:root { --x-img: url(art/village-dim-tall.webp); } }
+  /* papír: világos módban az egész oldal, sötétben a kártyák belseje */
+  @media (prefers-color-scheme: light) { html.xmas:root:not([data-theme="dark"]) {
+    --navy: #121B4A; --bg: #F4EBDA; --surface: #FFFFFF; --surface-2: #F1E7D3; --fg: #1D1B33; --fg-2: #4A4766; --line: #E2D3B9;
+    --accent: #1A5B44; --accent-ink: #FFFFFF; --accent-soft: #DCEFE2;
+    --gold: #8A6410; --gold-soft: #F8E9C0; --orange: #B4540A; --orange-soft: #FBE3CC;
+    --good: #1A5B44; --warn: #8A6410; --crit: #C8102E;
+    --c1: #E0243A; --c2: #C9922B; --c3: #2C7A58; --c4: #2F6FD6; --c5: #D6497A;
+    --shadow: 0 1px 0 #E8DAC3, 0 2px 0 #DCCBB0, 0 22px 40px -22px rgba(0,0,0,.65); --card: #FFFAF0; --card-line: #E2D3B9; --ctl: #8C7C5C;
+    --glow: radial-gradient(1200px 700px at 80% -10%, rgba(242,193,78,.22), transparent 60%), radial-gradient(900px 600px at 0% 30%, rgba(224,36,58,.08), transparent 60%);
+    --x-scene: var(--x-noise), var(--glow), var(--bg);
+    --x-foil: linear-gradient(100deg, #E0243A 0%, #C9922B 30%, #2C7A58 55%, #2F6FD6 78%, #E0243A 100%);
+    --x-tshadow: none;
+    color-scheme: light;
+  } }
+  html.xmas[data-theme="light"]:root, html.xmas :is(.frame, .card, .stand, .it, .modal > div) {
+    --navy: #121B4A; --bg: #F4EBDA; --surface: #FFFFFF; --surface-2: #F1E7D3; --fg: #1D1B33; --fg-2: #4A4766; --line: #E2D3B9;
+    --accent: #1A5B44; --accent-ink: #FFFFFF; --accent-soft: #DCEFE2;
+    --gold: #8A6410; --gold-soft: #F8E9C0; --orange: #B4540A; --orange-soft: #FBE3CC;
+    --good: #1A5B44; --warn: #8A6410; --crit: #C8102E;
+    --c1: #E0243A; --c2: #C9922B; --c3: #2C7A58; --c4: #2F6FD6; --c5: #D6497A;
+    --shadow: 0 1px 0 #E8DAC3, 0 2px 0 #DCCBB0, 0 22px 40px -22px rgba(0,0,0,.65); --card: #FFFAF0; --card-line: #E2D3B9; --ctl: #8C7C5C;
+    --glow: radial-gradient(1200px 700px at 80% -10%, rgba(242,193,78,.22), transparent 60%), radial-gradient(900px 600px at 0% 30%, rgba(224,36,58,.08), transparent 60%);
+    --x-scene: var(--x-noise), var(--glow), var(--bg);
+    --x-foil: linear-gradient(100deg, #E0243A 0%, #C9922B 30%, #2C7A58 55%, #2F6FD6 78%, #E0243A 100%);
+    --x-tshadow: none;
+    color-scheme: light;
+  }
+
+  /* háttér: a falu rögzített rétegen (iOS-en a background-attachment: fixed akadozik) */
+  html.xmas body { background: var(--bg); }
+  html.xmas body::after { content: ""; position: fixed; inset: 0; z-index: -1; pointer-events: none; background: var(--x-scene); }
+  html.xmas .top { background: linear-gradient(color-mix(in srgb, var(--bg) 96%, transparent), color-mix(in srgb, var(--bg) 84%, transparent)); }
+
+  /* betűk */
+  html.xmas :is(h1, h2:not(.eyebrow), .brand b) { font-family: var(--x-title); font-weight: 400; letter-spacing: 0; }
+  html.xmas h1 { line-height: 1.04; }
+  html.xmas .vh h1, html.xmas .vh p { text-shadow: var(--x-tshadow); }
+  html.xmas :is(h3, h4) { letter-spacing: 0; }
+  html.xmas .brand b { font-size: 1.16rem; }
+  html.xmas :is(.eyebrow, .kick) { font-family: var(--display); font-size: 1rem; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--gold); opacity: 1; }
+  html.xmas :is(.vh p, .sec .sub, .hero .lead) { font-family: var(--display); font-size: 1.12rem; }
+  html.xmas :is(.vh.home h1 em, .hero h1 span) { background: var(--x-foil) 0 0 / 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; text-shadow: none; filter: drop-shadow(0 3px 0 rgba(0,0,0,.3)); padding-bottom: .08em; }
+  @media (prefers-reduced-motion: no-preference) { html.xmas :is(.vh.home h1 em, .hero h1 span) { animation: x-foil 7s linear infinite; } }
+  @keyframes x-foil { to { background-position: -220% 0; } }
+
+  /* gombok: pirula-jelvény, az elsődleges gomb becsomagolt cukorka */
+  html.xmas .btn { border-radius: 999px; background: color-mix(in srgb, var(--fg) 6%, transparent); border-color: color-mix(in srgb, var(--fg) 35%, transparent); }
+  html.xmas .btn:hover { background: color-mix(in srgb, var(--fg) 14%, transparent); border-color: var(--fg); }
+  html.xmas .btn[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+  html.xmas .btn.primary { position: relative; border: 0; border-radius: 14px; color: #FFFFFF; font-family: var(--x-title); font-weight: 400; letter-spacing: .01em; background: linear-gradient(180deg, var(--x-red-2), var(--x-red)); box-shadow: inset 0 2px 0 rgba(255,255,255,.35), inset 0 -4px 0 rgba(0,0,0,.18), 0 10px 22px -10px rgba(0,0,0,.7); text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+  html.xmas .btn.primary:not(.small) { margin-inline: 18px; padding-inline: 1.3em; }
+  html.xmas .btn.primary:not(.small)::before, html.xmas .btn.primary:not(.small)::after { content: ""; position: absolute; top: 6px; bottom: 6px; width: 18px; background: linear-gradient(180deg, var(--x-red-2), var(--x-red)); }
+  html.xmas .btn.primary:not(.small)::before { right: 100%; clip-path: polygon(100% 0, 0 0, 45% 16%, 0 33%, 45% 50%, 0 66%, 45% 83%, 0 100%, 100% 100%); transform-origin: right center; }
+  html.xmas .btn.primary:not(.small)::after { left: 100%; clip-path: polygon(0 0, 100% 0, 55% 16%, 100% 33%, 55% 50%, 100% 66%, 55% 83%, 100% 100%, 0 100%); transform-origin: left center; }
+  @media (prefers-reduced-motion: no-preference) {
+    html.xmas .btn.primary, html.xmas .btn.primary::before, html.xmas .btn.primary::after { transition: transform .2s cubic-bezier(.3,1.6,.5,1); }
+    html.xmas .btn.primary:hover { transform: translateY(-2px) rotate(-1deg); }
+    html.xmas .btn.primary:hover::before { transform: rotate(-8deg) scaleX(1.15); }
+    html.xmas .btn.primary:hover::after { transform: rotate(8deg) scaleX(1.15); }
+    html.xmas .btn.primary:active { transform: translateY(1px) scale(.98); }
+  }
+  html.xmas :is(input[type="text"], textarea, select) { border-radius: 12px; }
+
+  /* papír-kártyák piros öltéssel */
+  html.xmas :is(.frame, .card, .stand, .it, .modal > div) { color: var(--fg); }
+  html.xmas :is(.frame, .card, .stand, .modal > div) { background-color: var(--card); background-image: var(--x-noise); border-radius: 6px 9px 7px 10px / 9px 6px 10px 7px; box-shadow: var(--shadow); }
+  html.xmas :is(.frame, .modal > div) { border-color: transparent; outline: 2px dashed var(--x-stitch); outline-offset: -9px; }
+  html.xmas .frame { padding: clamp(22px, 3vw, 30px); }
+  html.xmas .frame .frame { outline: 0; }
+  html.xmas .toast { background: var(--x-snow); color: var(--x-ink); border-radius: 6px 14px 14px 6px; border-left: 8px solid var(--x-red); box-shadow: 0 14px 30px -12px rgba(0,0,0,.8); }
+  }
 </style>
 </head>
 <body>
@@ -505,7 +602,7 @@ body.deck { height: 100%; overflow: hidden; }
     <div class="right">
       <span class="chip tchip" id="ttop" hidden></span>
       <span id="who"></span>
-      <button class="btn small" type="button" data-act="xmas" id="xmasbtn" aria-pressed="false" title="Hóesés, konfetti és ajándékként nyíló borítékok">Ünnepi mód</button>
+      <button class="btn small" type="button" data-act="xmas" id="xmasbtn" aria-pressed="false" title="Karácsonyi falu, papír-kártyák, hóesés, konfetti és ajándékként nyíló borítékok">Ünnepi mód</button>
       <button class="btn small" type="button" data-act="stage" id="stagebtn">Kivetítő mód</button>
       <button class="btn small" type="button" data-ih-theme aria-label="Világos vagy sötét mód váltása"><i class="thm"></i><span>Sötét mód</span></button>
     </div>
