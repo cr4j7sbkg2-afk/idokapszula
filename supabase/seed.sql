@@ -1,16 +1,18 @@
 -- Időkapszula 2026 – kezdőadatok. A schema.sql után futtasd, egyszer.
 -- A belépőkódokat az adatbázis generálja, így nem kerülnek be a repóba.
-insert into people (id, name, ord, is_host, has_prefill, code) values
-  ('stefanie', 'Stefanie', 0, true,  true,  substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
-  ('balazs',   'Balázs',   1, false, true,  substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
-  ('boti',     'Boti',     2, false, true,  substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
-  ('csani',    'Csani',    3, false, true,  substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
-  ('judit',    'Judit',    4, false, true,  substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
-  ('krisz',    'Krisz',    5, false, true,  substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
-  ('matyi',    'Matyi',    6, false, true,  substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
-  ('norbi',    'Norbi',    7, false, true,  substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
-  ('petra',    'Petra',    8, false, true,  substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
-  ('beni',     'Beni',     9, false, false, substr(replace(gen_random_uuid()::text, '-', ''), 1, 16))
+insert into people (id, name, ord, is_host, has_prefill, is_guest, code) values
+  ('stefanie', 'Stefanie', 0, true,  true, false,  substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
+  ('balazs',   'Balázs',   1, false, true, false,  substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
+  ('boti',     'Boti',     2, false, true, false,  substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
+  ('csani',    'Csani',    3, false, true, false,  substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
+  ('judit',    'Judit',    4, false, true, false,  substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
+  ('krisz',    'Krisz',    5, false, true, false,  substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
+  ('matyi',    'Matyi',    6, false, true, false,  substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
+  ('norbi',    'Norbi',    7, false, true, false,  substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
+  ('petra',    'Petra',    8, false, true, false,  substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
+  ('beni',     'Beni',     9, false, false, false, substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
+  -- közös vendégbelépő (pl. Zoli, Peti): mindent lát és mindenben részt vehet, ami nem az előzetes kitöltésre épül
+  ('vendeg',   'Vendég',  10, false, false, true,  substr(replace(gen_random_uuid()::text, '-', ''), 1, 16))
 on conflict (id) do nothing;
 
 insert into docs (kind, owner, key, data) values ('state', '-', 'main', jsonb_build_object(

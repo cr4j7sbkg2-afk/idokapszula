@@ -68,16 +68,16 @@ window.Backend = (function () {
           devices: null,
           done, korder: (P(m) && P(m).is_host) || phase() === 'nap' || phase() === 'utana' ? korder : {}, tips,   /* ki kinek írt: a nap előtt csak a házigazda látja */
           voted: all().filter(r => r.kind === 'vote' && Object.values(r.data.v || {}).reduce((a, b) => a + b, 0) >= 3).length,
-          ready: all().filter(r => r.kind === 'claim' && r.data.pair != null && r.data.fan != null && (r.data.lead != null || P(r.owner).is_host || !P(r.owner).has_prefill)).length,
-          letters: all().filter(r => r.kind === 'letter' && r.data.sealed).length
+          ready: all().filter(r => r.kind === 'claim' && !P(r.owner).is_guest && r.data.pair != null && r.data.fan != null && (r.data.lead != null || P(r.owner).is_host || !P(r.owner).has_prefill)).length,
+          letters: all().filter(r => r.kind === 'letter' && !P(r.owner).is_guest && r.data.sealed).length
         };
       }
     };
   }
 
   /* ---------- demó: mintaadatok ---------- */
-  const DEMO_PEOPLE = ['Stefanie', 'Balázs', 'Boti', 'Csani', 'Judit', 'Krisz', 'Matyi', 'Norbi', 'Petra', 'Beni'].map((n, i) => ({
-    id: n.toLowerCase().normalize('NFD').replace(/[^a-z]/g, ''), name: n, ord: i, is_host: i === 0, has_prefill: i < 9
+  const DEMO_PEOPLE = ['Stefanie', 'Balázs', 'Boti', 'Csani', 'Judit', 'Krisz', 'Matyi', 'Norbi', 'Petra', 'Beni', 'Vendég'].map((n, i) => ({
+    id: n.toLowerCase().normalize('NFD').replace(/[^a-z]/g, ''), name: n, ord: i, is_host: i === 0, has_prefill: i < 9, is_guest: i === 10
   }));
   const HYPO = {
     A: ['Dedikált, védett környezet, ahol az IO önállóan épít és futtat MVP-t', 'Jóváhagyott AI-eszközök a céges munkaállomáson', 'Belső hely, ahol a kollégák elérik a kész MVP-ket', 'Nevesített IT-kapcsolattartó és vállalt átfutási idő a jegyeinkre'],

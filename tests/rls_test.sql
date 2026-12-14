@@ -4,7 +4,7 @@
 \set ON_ERROR_STOP 1
 
 -- személyek auth-azonosítóhoz kötése (élesben a claim() teszi)
-insert into logins (uid, person) select ('00000000-0000-0000-0000-00000000000' || ord)::uuid, id from people;
+insert into logins (uid, person) select ('00000000-0000-0000-0000-' || lpad(ord::text, 12, '0'))::uuid, id from people;
 
 create or replace function t_as(p text) returns void language plpgsql security definer set search_path = public as $$
 begin
@@ -156,13 +156,17 @@ select t_as('judit');
 insert into docs (kind, owner, key, data) values ('claim', 'judit', 'main', '{"lead":0,"pair":1,"fan":2}');
 select t_as('beni');
 insert into docs (kind, owner, key, data) values ('claim', 'beni', 'main', '{"lead":null,"pair":1,"fan":2}');
+select t_as('vendeg');
+insert into docs (kind, owner, key, data) values ('claim', 'vendeg', 'main', '{"lead":null,"pair":0,"fan":3}');
+select t_eq('a vendég a megnyitott tartalmat ugyanúgy olvassa', (select count(*) from docs where kind = 'fill' and owner <> 'vendeg'), (select count(*) from docs where kind = 'fill' and can_read(kind, owner, key)));
+select t_fails('a vendég nem szavaz a közös sikerről', $q$insert into docs (kind, owner, key, data) values ('vote', 'vendeg', 'main', '{"v":{}}')$q$);
 select t_as('csani');
 select t_eq('más zsetonja a felfedésig rejtve', (select count(*) from docs where kind = 'claim'), 0);
-select t_eq('de látszik, hányan tették le', (summary()->>'ready')::bigint, 2);
+select t_eq('de látszik, hányan tették le (a vendég nem számít bele)', (summary()->>'ready')::bigint, 2);
 select t_as('stefanie');
 update docs set data = data || '{"marketShown":true}' where kind = 'state';
 select t_as('csani');
-select t_eq('felfedés után látszanak a zsetonok', (select count(*) from docs where kind = 'claim'), 2);
+select t_eq('felfedés után látszanak a zsetonok', (select count(*) from docs where kind = 'claim'), 3);
 
 -- levelek: csak a szerző; lepecsételés után ő sem írhatja
 select t_as('judit');
@@ -208,7 +212,8 @@ select set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333
 select t_eq('második eszköz ugyanazzal a kóddal', (case when claim(current_setting('t.code'))->>'id' = 'beni' then 1 else 0 end)::bigint, 1);
 select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', true);
 select t_eq('az első eszköz is belépve marad', (case when whoami()->>'id' = 'beni' then 1 else 0 end)::bigint, 1);
-select t_eq('a névsor kódok nélkül 10 fő', jsonb_array_length(roster())::bigint, 10);
+select t_eq('a névsor kódok nélkül 11 fő (10 + a közös vendég)', jsonb_array_length(roster())::bigint, 11);
+select t_eq('a névsorban egy vendég van megjelölve', (select count(*) from jsonb_array_elements(roster()) e where (e->>'is_guest')::boolean), 1);
 select t_fails('a people tábla közvetlenül nem olvasható', $q$select code from people$q$);
 commit;
 
@@ -228,7 +233,7 @@ insert into docs (kind, owner, key, data) values ('vote', 'judit', 'main', '{"v"
 select t_eq('három szavazat leadható', (select count(*) from docs where kind = 'vote' and owner = 'judit' and data->'v'->>'s_csani' = '2'), 1);
 select t_eq('eszközszámot a résztvevő nem kap', (select count(*) from (select summary()->'devices' d) x where jsonb_typeof(d) = 'object'), 0);
 select t_as('stefanie');
-select t_eq('eszközszámot a házigazda lát', (select count(*) from jsonb_object_keys(summary()->'devices')), 10);
+select t_eq('eszközszámot a házigazda lát', (select count(*) from jsonb_object_keys(summary()->'devices')), 11);
 commit;
 
 -- kilépés: az eszköz elveszti a hozzáférést

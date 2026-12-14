@@ -25,7 +25,7 @@ Ez a dokumentum a működést írja le; a megvalósítás ebben a repóban van, 
 
 A házigazda a napon telefonról vagy saját laptopról vezérel, a kivetítő külön böngészőablak (`/?display=<token>`). A prototípus „Kivetítő mód” gombja ezt a megjelenést mutatja.
 
-A névsor konfiguráció (seed), nem kódba égetett lista. Kezdő névsor: Stefanie (házigazda), Balázs, Boti, Csani, Judit, Krisz, Matyi, Norbi, Petra, valamint Beni előzetes kitöltés nélkül (13. pont).
+A névsor konfiguráció (seed), nem kódba égetett lista. Kezdő névsor: Stefanie (házigazda), Balázs, Boti, Csani, Judit, Krisz, Matyi, Norbi, Petra, valamint Beni előzetes kitöltés nélkül és egy közös „Vendég” belépő (13. pont).
 
 ### „A te 2026-od"
 
@@ -59,7 +59,7 @@ Egy globális `phase` érték, amelyet csak a házigazda léptet.
 | # | Kérdés | Bevitel | Szabály |
 | --- | --- | --- | --- |
 | 1 | Mivel foglalkoztál 2026-ban, tételesen | Tételenként: szöveg (gépelés közben ajánláslista az osztály 2026-os témáiból, a választás a fókuszt is beállítja), időszak (Q1–Q4 vagy Egész év), fókusz (1–5 vagy Egyéb, a kérdés alatt magyarázattal és példákkal), kivel (0–8 kolléga) | Legalább 1 tétel. Nem kötelező kiegészítés: legfeljebb 3 rövid sor arról, amit utólag másképp csinálna (helyzet, nem kolléga); az 1. pecséttel nyílik, az Év-falon név nélkül, ábécérendben jelenik meg |
-| 2 | Kedvenc 3–5 feladat vagy eredmény | A saját tételek megjelölése + egy mondat indoklás | Legalább 1 jelölés; a felület jelzi, ha nem 3–5 |
+| 2 | Kedvenc 3–5 feladat vagy eredmény | A saját tételek megjelölése + egy mondat indoklás | Legalább 1 megnevezett tétel jelölve, indoklással; név nélküli tétel nem jelölhető; a felület jelzi, ha nem 3–5 |
 | 3 | Egy nagy közös siker osztályszinten | Szöveg + típus (kézzelfogható / együttműködés) | Kötelező |
 | 4 | Mindenkinek egy pozitív dolog vagy köszönet | 8 üzenet, címzettenként, max. 300 karakter, élő karakterszámlálóval | Mind a 8 kell |
 | 5 | Öt konkrét dolog 2027-re | 5 sor: szöveg, fókusz, szerep (vezetném / részt vennék) | Mind az 5 kell |
@@ -269,6 +269,7 @@ Eldőlt (2026. december 13.):
 - Ha valaki hiányzik, a tartalma megnyílik a többiekével együtt; a köszöneteit utólag, személyesen kapja meg, zsetont másnap tesz.
 - Adatmegőrzés: 30 nap, utána export és törlés; a levelek 2027 decemberéig maradnak.
 - Tizedik résztvevő: Beni (új gyakornok, ez az első napja). Neki nincs előzetes kitöltés (`has_prefill = false`): nem szerepel a „ki van kész” listán, nem ír és nem kap köszönetet, nincs borítékja, nem kerül be a „Kitalálod, kié?” körökbe, és a közös sikerről nem szavaz. A napon minden másban részt vesz: egy szó, jelölők, tippek, asztalkártyák, kártyaszavazás, zsetonok, levél.
+- Vendég (`is_guest = true`, `has_prefill = false`): egy közös belépőlink az alkalmi vendégeknek (pl. Zoli, Peti). Mindent lát, amit a résztvevők, és ugyanabban vehet részt, mint Beni; a link több eszközön is beváltható, de egy résztvevőként számít (egy szó, egy szavazatkészlet, egy zsetonsor, egy levél). Sorsolásba nem kerül, és a „hányan tették le / pecsételték le” létszámba nem számít bele.
 - A megerősített fókuszkártya bekerül a gazda egyéni 2027-es céljai közé.
 
 A megvalósításban így dőlt el (felülbírálható):

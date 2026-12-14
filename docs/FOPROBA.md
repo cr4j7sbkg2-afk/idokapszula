@@ -17,6 +17,7 @@ Ezeket a lépéseket automata teszt valódi adatbázison még nem futtatta; ha v
 - [ ] A házigazda eszközén a „Kitöltések ellenőrzése” táblában nő a résztvevő lépésszáma, tartalom nem látszik.
 - [ ] A résztvevőnél az Év-fal zárva van.
 - [ ] Beni linkjével: nincs kitöltés, a kezdőlap ezt elmagyarázza.
+- [ ] A Vendég linkjével (két eszközről is): a kezdőlap elmagyarázza a közös belépőt; sorsolásban nem szerepel.
 
 ## Lezárás és a nap
 

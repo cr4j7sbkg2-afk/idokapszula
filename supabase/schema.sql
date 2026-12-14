@@ -12,8 +12,11 @@ create table if not exists people (
   ord int not null unique,
   is_host boolean not null default false,
   has_prefill boolean not null default true,   -- false: nincs előzetes kitöltése (pl. új belépő)
+  is_guest boolean not null default false,     -- true: vendég, közös belépővel; sorsolásba és létszámba nem számít
   code text not null unique                    -- személyes belépőkód, a seed generálja
 );
+
+alter table people add column if not exists is_guest boolean not null default false;   -- meglévő adatbázis frissítéséhez
 
 -- melyik böngésző (névtelen auth felhasználó) kinek a kódját váltotta be; egy embernek több eszköze is lehet
 create table if not exists logins (
@@ -156,7 +159,7 @@ begin
   select * into r from people where code = p_code;
   if not found then return null; end if;
   insert into logins (uid, person) values (auth.uid(), r.id) on conflict (uid) do update set person = excluded.person, at = now();
-  return jsonb_build_object('id', r.id, 'name', r.name, 'is_host', r.is_host, 'has_prefill', r.has_prefill);
+  return jsonb_build_object('id', r.id, 'name', r.name, 'is_host', r.is_host, 'has_prefill', r.has_prefill, 'is_guest', r.is_guest);
 end $$;
 
 -- kilépés az adott eszközön: megszűnik az eszköz (névtelen auth felhasználó) és a személy kapcsolata
@@ -164,12 +167,12 @@ create or replace function leave() returns void language sql security definer se
 $$ delete from logins where uid = auth.uid() $$;
 
 create or replace function whoami() returns jsonb language sql stable security definer set search_path = public as
-$$ select jsonb_build_object('id', id, 'name', name, 'is_host', is_host, 'has_prefill', has_prefill) from people where id = me() $$;
+$$ select jsonb_build_object('id', id, 'name', name, 'is_host', is_host, 'has_prefill', has_prefill, 'is_guest', is_guest) from people where id = me() $$;
 
 -- névsor kódok nélkül
 create or replace function roster() returns jsonb language sql stable security definer set search_path = public as
 $$ select case when me() is null then null else
-     (select jsonb_agg(jsonb_build_object('id', id, 'name', name, 'is_host', is_host, 'has_prefill', has_prefill) order by ord) from people) end $$;
+     (select jsonb_agg(jsonb_build_object('id', id, 'name', name, 'is_host', is_host, 'has_prefill', has_prefill, 'is_guest', is_guest) order by ord) from people) end $$;
 
 -- darabszámok tartalom nélkül: ki hol tart, hány köszönet vár, hányan szavaztak stb.
 create or replace function summary() returns jsonb language sql stable security definer set search_path = public as
@@ -188,8 +191,8 @@ $$ select case when me() is null then null else jsonb_build_object(
                 and (select coalesce(sum(value::int), 0) from jsonb_each_text(coalesce(d.data->'v', '{}'::jsonb))) >= 3),
      'ready', (select count(*) from docs d join people p on p.id = d.owner where d.kind = 'claim'
                 and d.data->>'pair' is not null and d.data->>'fan' is not null
-                and (d.data->>'lead' is not null or p.is_host or not p.has_prefill)),
-     'letters', (select count(*) from docs d where d.kind = 'letter' and coalesce((d.data->>'sealed')::boolean, false)),
+                and not p.is_guest and (d.data->>'lead' is not null or p.is_host or not p.has_prefill)),
+     'letters', (select count(*) from docs d join people p on p.id = d.owner where d.kind = 'letter' and not p.is_guest and coalesce((d.data->>'sealed')::boolean, false)),
      'tips', (select coalesce(jsonb_object_agg(key, n), '{}'::jsonb) from (select key, count(*) n from docs where kind = 'tip' group by key) t),
      -- hány eszközről lépett be egy-egy ember: csak a házigazda látja (kiszivárgott link észrevételéhez)
      'devices', case when is_host() then (select coalesce(jsonb_object_agg(person, n), '{}'::jsonb) from (select person, count(*) n from logins group by person) l) else null end

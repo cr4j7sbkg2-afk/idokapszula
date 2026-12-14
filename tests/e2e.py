@@ -48,6 +48,19 @@ with sync_playwright() as pw:
     ok('a becsukott fókuszmagyarázat újrarajzolás után is csukva marad', cs.get_attribute('#fhelp', 'open') is None)
     cs.click('#fhelp summary'); cs.click('#steps button >> nth=4'); cs.wait_for_timeout(300)
     ok('kitöltés 5. lépés: fókuszmagyarázat 2027-es példákkal', 'Például 2027-re' in cs.inner_text('#fhelp')); cs.click('#steps button >> nth=0'); cs.wait_for_timeout(300)
+    # 2. lépés: név nélküli tétel nem jelölhető, és a lépés csak megnevezett, megindokolt kedvenccel kész
+    cs.click('[data-act=add-entry]'); cs.wait_for_timeout(200)
+    nnamed = cs.evaluate("[].filter.call(document.querySelectorAll('.qline input[data-f=text]'), i => i.value.trim()).length")
+    nall = cs.locator('.qline input[data-f=text]').count()
+    cs.click('#steps button >> nth=1'); cs.wait_for_timeout(300)
+    ok('2. lépés: csak a megnevezett tételek jelölhetők', nall > nnamed and cs.locator('.qline.fav').count() == nnamed)
+    while cs.locator('.qline.fav button[aria-pressed=true]').count(): cs.click('.qline.fav button[aria-pressed=true] >> nth=0'); cs.wait_for_timeout(150)
+    cs.click('.qline.fav button >> nth=0'); cs.wait_for_timeout(300)
+    ok('2. lépés: indoklás nélküli jelöléssel még nincs kész', 'ok' not in (cs.get_attribute('#steps button >> nth=1', 'class') or '').split())
+    ok('2. lépés: az indoklás mezőnek van címkéje', cs.evaluate("document.querySelector('.qline.fav [data-f=why]').labels.length") == 1)
+    cs.fill('.qline.fav [data-f=why] >> nth=0', 'Mert végre élesben is kipróbáltuk'); cs.wait_for_timeout(1200)
+    ok('2. lépés: megnevezett, megindokolt kedvenccel kész', 'ok' in (cs.get_attribute('#steps button >> nth=1', 'class') or '').split())
+    cs.click('#steps button >> nth=0'); cs.wait_for_timeout(300)
     go(cs, 'ev-fal'); ok('zárt pecsét: az Év-fal zárva', 'még zárva van' in txt(cs))
     seen = cs.evaluate("async () => (await BE.load()).docs.filter(d => d.kind === 'fill' && d.owner !== 'csani').length")
     ok('kitöltéskor más válasza az adatrétegből sem jön le', seen == 0)
@@ -92,6 +105,9 @@ with sync_playwright() as pw:
     ok('megszakított újrasorsolás nem változtat', host.evaluate("JSON.stringify(S.draw.red)") == __import__('json').dumps(d['red'], separators=(',', ':')))
     ok('a házigazda sem kapja meg mások kitöltését', host.evaluate("async () => (await BE.load()).docs.filter(d => (d.kind === 'fill' || d.kind === 'kudos') && d.owner !== 'stefanie').length") == 0)
     beni = page('Beni'); ok('Beni: nincs kitöltése, de be van léptetve', 'nincs előzetes kitöltésed' in txt(beni)); go(beni, 'kitoltes'); ok('Beni: a kitöltés nézet elmagyarázza', 'Találkozunk a napon' in txt(beni))
+    vg = page('Vendég'); ok('Vendég: a kezdőlap elmagyarázza a közös belépőt', 'Vendégként csatlakozol' in txt(vg)); go(vg, 'kitoltes'); ok('Vendég: nincs kitöltése', 'Találkozunk a napon' in txt(vg))
+    dr = host.evaluate("['trio','pair','tab','red'].map(k => makeDraw(k).flat())")
+    ok('a vendég nem kerül sorsolásba', all('vendeg' not in d for d in dr) and len(dr[0]) == 10 and len(dr[1]) == 10)
 
     # --- lezárás, a nap indítása ---
     host.click('[data-act=phase][data-v=lezarva]'); yes(host)
@@ -144,6 +160,7 @@ with sync_playwright() as pw:
     # --- piactér, levél ---
     go(cs, 'piacter'); cs.wait_for_timeout(300); ok('felfedés előtt más zsetonja nem jön le', cs.evaluate("async () => (await BE.load()).docs.filter(d => d.kind === 'claim' && d.owner !== 'csani').length") == 0)
     go(beni, 'piacter'); beni.wait_for_timeout(400); ok('Beni nem tehet „vezetném” zsetont', beni.is_disabled('[data-act=claim][data-k=lead] >> nth=0') and not beni.is_disabled('[data-act=claim][data-k=pair] >> nth=0'))
+    go(vg, 'piacter'); vg.wait_for_timeout(400); ok('Vendég: tehet zsetont, de a létszámba nem számít', not vg.is_disabled('[data-act=claim][data-k=pair] >> nth=0') and vg.is_disabled('[data-act=claim][data-k=lead] >> nth=0') and '/ 10 ember' in txt(vg))
     go(host, 'piacter'); host.click('[data-act=market-show]'); yes(host); cs.wait_for_timeout(600); ok('felfedés után látszanak a zsetonok', 'rejtve' not in txt(cs))
     go(cs, 'level'); cs.fill('#letter', 'Kedves jövőbeli én, ez egy tesztlevél.'); cs.wait_for_timeout(900); cs.click('[data-act=letter-seal]'); yes(cs)
     ok('a levél lepecsételve', 'Lepecsételve' in txt(cs))
