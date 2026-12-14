@@ -151,12 +151,32 @@ function drawBox(ctl) {
         ${ctl ? `<button class="btn small" data-act="draw" data-v="${x.k}">${g ? 'Újrasorsolás' : 'Sorsolás'}</button>` : ''}</div>`; }).join('')}</div></div>`;
 }
 
+/* ---- „A te 2026-od”: személyes összegzés a kezdőlapon, az 1. pecsét feltörése után (csak már megnyílt adatokból számol) ---- */
+function myYear() {
+  const me = S.me; if (!PRE(me) || !sealOpen(1)) return '';
+  const own = S.entries.filter(e => e.who === me && e.text.trim()), inv = S.entries.filter(e => e.text.trim() && (e.who === me || e.with.includes(me)));
+  if (!inv.length) return '';
+  const w = {}; inv.forEach(e => [e.who].concat(e.with).forEach(o => { if (o !== me) w[o] = (w[o] || 0) + 1; }));
+  const mates = Object.keys(w).map(Number).sort((a, b) => w[b] - w[a] || a - b), top = mates.filter(o => w[o] === w[mates[0]]).slice(0, 3);
+  const fc = FOCUS.map((_, f) => inv.filter(e => e.focus === f).length), fmax = Math.max(...fc), ftop = [1, 2, 3, 4, 5, 0].filter(f => fc[f] === fmax).slice(0, 2);
+  const mk = [0, 1, 2].map(i => own.reduce((n, e) => n + e.mk[i].length, 0)), mks = mk[0] + mk[1] + mk[2];
+  const best = own.map(e => ({e, n:e.mk[0].length + e.mk[1].length + e.mk[2].length})).sort((a, b) => b.n - a.n)[0];
+  const list = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' és ' + a[a.length - 1] : a[0];
+  const line = top.length ? `A legtöbbet ${list(top.map(o => esc(P[o])))} mellett dolgoztál (${w[top[0]]} közös tétel).` : 'Idén főleg önállóan vitted a témáidat.';
+  return `<div class="band myyear" id="myyear"><div><h2 class="eyebrow">A te 2026-od, ${esc(P[me])}</h2>
+      <p>${inv.length} tételben voltál benne, ${mates.length ? mates.length + ' kollégával együtt' : 'önállóan'}. ${ftop.length > 1 ? 'A két legerősebb fókuszod' : 'A legerősebb fókuszod'}: ${ftop.map(f => esc(FOCUS[f])).join(', valamint ')}.</p>
+      <div class="mut2">${line}${best && best.n ? ` A legtöbb jelölést ez kapta: „${esc(best.e.text)}” (${best.n}).` : ''}</div>
+      <div class="bars in my" aria-label="Tételeid fókuszonként">${[1, 2, 3, 4, 5, 0].filter(f => fc[f]).map(f => `<div data-l="${f || ''}"><span>${esc(FSHORT[f])}</span><i style="--v:${(fc[f] / fmax * 100).toFixed(0)}%"></i><b>${fc[f]}</b></div>`).join('')}</div></div>
+    <div class="stats"><div><b>${inv.length}</b><span>tétel</span></div><div><b>${mates.length}</b><span>kolléga, akivel dolgoztál</span></div><div><b>${mks}</b><span>jelölés a munkáidon${mks ? ` · ${mk[1]} „büszke vagyok rád”` : ''}</span></div></div></div>`;
+}
+
 R.kezdolap = () => {
   const txt = {kitoltes:'A kitöltés nyitva van. Mindenki csak a saját válaszait látja, a házigazda is.', lezarva:'A kitöltés lezárult. A tartalom a napon, pecsétenként nyílik meg.', nap:'Ma van a nap. A házigazda blokkonként töri fel a pecséteket.', utana:'A nap véget ért. Minden pecsét nyitva, a levelek 2027 decemberéig zárva maradnak.'}[S.phase];
   const n = doneCount(S.me), a = AGENDA[S.block], nextSeal = SEALS.find(s => !sealOpen(s.id));
   return head('Előre megírjuk. <em>Együtt nyitjuk ki.</em>', txt).replace('class="vh"', 'class="vh home"') +
     (S.phase === 'kitoltes' ? `<ol class="how"><li data-l="1"><b>Kitöltöd egyedül</b><span>Hét kérdés, kb. 45–60 perc. Senki nem látja, amit írsz.</span></li><li data-l="3"><b>Lezárjuk</b><span>A nap előtti estén a kitöltés lezárul, a válaszok pecsét alá kerülnek.</span></li><li data-l="5"><b>Együtt nyitjuk ki</b><span>A napon a házigazda blokkonként töri fel a hét pecsétet.</span></li></ol>` : '') +
     (S.phase === 'nap' ? `<div class="now"><h2 class="eyebrow">Most zajlik · ${a.t}</h2><div class="big">${esc(a.n)}</div><div class="row">${a.seals.filter(sealOpen).map(i => `<a class="btn primary" href="#${SEALS[i-1].view}">${esc(SEALS[i-1].name)} megnyitása</a>`).join('')}${a.go ? `<a class="btn primary" href="#${a.go}">Megnyitás</a>` : ''}${nextSeal ? `<span style="opacity:.8;font-size:.9rem">Következő pecsét: ${nextSeal.id}. ${esc(nextSeal.name)} · ${nextSeal.t}</span>` : ''}</div></div>` : '') +
+    myYear() +
     `<div class="cols" style="--n:2">
       ${!PRE(S.me) ? `<div class="frame"><h2 class="eyebrow">Szia, ${esc(P[S.me])}!</h2><p style="color:var(--fg-2);max-width:48ch;margin-top:8px">Neked nincs előzetes kitöltésed. A napon mindenben részt veszel: olvasol, jelölsz, tippelsz, asztalnál dolgozol, zsetont teszel le, és levelet írsz.</p></div>` : `<div class="frame"><div class="bar"><h2 class="eyebrow">A te kitöltésed, ${esc(P[S.me])}</h2><span class="chip ${n === 7 ? 'good' : 'warn'}">${n} / 7 lépés</span></div>
         <div class="row sp"><p style="color:var(--fg-2);max-width:44ch">${canFill() ? (n === 7 ? 'Minden megvan. A lezárásig még bármit átírhatsz.' : 'Kb. 45–60 perc. Menthetsz és visszatérhetsz, a lezárásig bármit átírhatsz.') : 'A kitöltés lezárult, a válaszaid megtekinthetők.'}</p><a class="btn primary" href="#kitoltes">${canFill() ? (n ? 'Folytatom a kitöltést' : 'Elkezdem') : 'Megnézem'}</a></div></div>`}
@@ -392,7 +412,8 @@ R.osszefoglalo = () => {
   const li = (a0, f) => { const a = a0.filter(x => String(x.text == null ? x : x.text).trim()); return a.length ? a.map(x => `<li>${esc(f ? f(x) : x)}</li>`).join('') : '<li class="mut">Még nincs rögzítve.</li>'; };
   const who = (i, k) => P.filter((_, p) => S.claims[p][k] === i).join(', ') || '–';
   return head('A nap egy oldalon', 'Ami a napon megszületett, egy helyen. Másnap ez megy ki a csapatnak.') +
-    `<div class="frame sum"><div class="row sp"><h2 class="eyebrow">Összefoglaló</h2><button class="btn primary" data-act="sum-copy">Másolás szövegként</button></div>
+    `<div class="frame sum"><div class="row sp"><h2 class="eyebrow">Összefoglaló</h2><div class="row"><button class="btn primary" data-act="print" data-v="sheet">Kérés-lap nyomtatása</button><button class="btn" data-act="print" data-v="cards">Fókuszkártyák nyomtatása</button><button class="btn" data-act="print" data-v="all">Teljes összefoglaló nyomtatása</button><button class="btn" data-act="sum-copy">Másolás szövegként</button></div></div>
+      <p class="mut noprint" style="font-size:.86rem">A nyomtatási ablakban a „Mentés PDF-ként” célt választva PDF-fájlt kapsz.</p>
       <section><h2>2026 három mondatban</h2><p>${esc(S.three) || '<span class="mut">Még nincs rögzítve.</span>'}</p></section>
       <section><h2>Az év három közös sikere</h2><ol>${li(top, x => x.text)}</ol></section>
       <section><h2>Kérés-lap az IT igazgatónak</h2><div class="sheet"><div><b>Kérések</b><ol>${li(sh.req, x => x.text)}</ol></div><div><b>Vállalások</b><ol>${li(sh.com, x => x.text)}</ol></div><div><b>Nyitott döntések</b><ol>${li(sh.dec, x => x.text + (x.who ? ' (kin múlik: ' + x.who + ')' : ''))}</ol></div></div>
@@ -673,6 +694,22 @@ const A = {
   'market-show': () => ask('Felfeded a zsetonokat? Mindenki látni fogja, ki hova tette a sajátját.', 'Felfedem', () => { S.marketShown = true; }),
   'fc-copy': () => { copy(POINTS.map((pt, i) => { const w = k => P.filter((_, p) => S.claims[p][k] === i).join(', ') || '–'; return pt.n + '\nGazda: ' + w('lead') + ' · Társ: ' + w('pair') + '\n' + FCF.map(f => f[1] + ': ' + (S.fcards[i][f[0]] || '–')).join('\n'); }).join('\n\n'), 'A fókuszkártyák a vágólapon vannak'); },
   'letter-seal': () => { const l = S.letters[S.me]; if (!l.text.trim()) return toast('Előbb írj néhány sort.'); ask('Lepecsételed a leveledet? Utána 2027. december 1-jéig te sem látod.', 'Lepecsételem', () => { l.sealed = true; toast('Lepecsételve 2027 decemberéig'); }); },
+  /* nyomtatás: a kiválasztott lapot a rejtett #print elembe építjük, a nyomtatási stílus csak azt mutatja; nyomtatás idejére világos téma */
+  print: d => {
+    const box = $('#print'), root = document.documentElement, was = root.getAttribute('data-theme'), day = '2026. december 17.';
+    const who = (i, k) => P.filter((_, p) => S.claims[p][k] === i).map(esc).join(', ') || '–', sh = S.sheet;
+    const ol = (a, f) => { const r = a.filter(x => x.text.trim()); return r.length ? '<ol>' + r.map(x => `<li>${esc(x.text)}${f ? f(x) : ''}</li>`).join('') + '</ol>' : '<p class="mut">Nincs rögzítve.</p>'; };
+    if (d.v === 'sheet') box.innerHTML = `<div class="pr-sheet"><header><small>Innovációs Osztály · évzáró és tervezőnap · ${day}</small><h1>Kérés-lap az IT igazgatónak</h1><p>Mit kérünk, mit vállalunk cserébe, és miről kell közösen dönteni ahhoz, hogy 2027-ben az ötletből működő megoldás legyen.</p></header>
+        <section data-l="1"><h2>Amit kérünk</h2>${ol(sh.req)}</section>
+        <section data-l="3"><h2>Amit vállalunk</h2>${ol(sh.com)}</section>
+        <section data-l="5"><h2>Nyitott döntések</h2>${ol(sh.dec, x => x.who ? ` <em>(kin múlik: ${esc(x.who)})</em>` : '')}</section>
+        <footer><div><b>Az első 90 nap</b><p>${esc(sh.first90) || '–'}</p></div><div><b>Gazdák</b><p>${esc(sh.owners) || '–'}</p></div></footer></div>`;
+    else if (d.v === 'cards') box.innerHTML = `<div class="pr-cards"><header><small>Innovációs Osztály · ${day}</small><h1>Fókuszkártyák 2027</h1></header>${POINTS.map((pt, i) => `<article data-l="${i < 5 ? i + 1 : ''}"><h2>${esc(pt.n)}</h2><p class="pr-who"><b>Gazda:</b> ${who(i, 'lead')} · <b>Társ:</b> ${who(i, 'pair')} · <b>Szurkoló:</b> ${who(i, 'fan')}</p><dl>${FCF.map(f => `<dt>${esc(f[1])}</dt><dd>${esc(S.fcards[i][f[0]]) || '–'}</dd>`).join('')}</dl></article>`).join('')}</div>`;
+    else box.innerHTML = `<div class="pr-all"><small>Innovációs Osztály · évzáró és tervezőnap · ${day}</small>${($('#app .sum') || {innerHTML:''}).innerHTML}</div>`;
+    box.querySelectorAll('button, .noprint').forEach(b => b.remove());
+    const done = () => { window.removeEventListener('afterprint', done); if (was) root.setAttribute('data-theme', was); else root.removeAttribute('data-theme'); };
+    root.setAttribute('data-theme', 'light'); window.addEventListener('afterprint', done); window.print(); setTimeout(done, 1500);
+  },
   'sum-copy': () => { copy(summaryText(), 'Az összefoglaló a vágólapon van'); }
 };
 document.addEventListener('click', ev => {

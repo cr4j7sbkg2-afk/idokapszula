@@ -76,6 +76,7 @@ with sync_playwright() as pw:
     ok('tartalombiztonsági szabály: beágyazott eseménykezelő nem fut le', ran == 0 and len(blocked) == 1 and cs.locator('meta[http-equiv="Content-Security-Policy"]').count() == 1)
     ok('nincs külső erőforrás az oldalon', cs.evaluate("[...document.querySelectorAll('script[src],link[href]')].every(e => !/^https?:/.test(e.getAttribute('src') || e.getAttribute('href')))"))
     ok('házigazda: az ellenőrző táblában van Eszközök oszlop', 'eszközök' in host.inner_text('table.tbl').lower() and host.locator('table.tbl tbody tr >> nth=0 >> td').count() == 5)
+    ok('pecsét előtt nincs személyes összegzés a kezdőlapon', (go(cs, 'kezdolap') or True) and cs.locator('#myyear').count() == 0)
     # --- sorsoló ---
     ok('sorsolás előtt a résztvevő kezdőlapján nincs sorsolási doboz', (go(cs, 'kezdolap') or True) and cs.locator('#draws').count() == 0)
     for k in ['trio', 'pair', 'tab', 'red']: host.click('[data-act=draw][data-v=%s]' % k); host.wait_for_timeout(250)
@@ -100,6 +101,9 @@ with sync_playwright() as pw:
     host.click('[data-act=block][data-v="1"]'); host.click('[data-act=seal][data-v="1"]'); yes(host); host.wait_for_timeout(600)
     ok('házigazda: a pecsét után az Év-falra kerül', host.evaluate('location.hash') == '#ev-fal' and 'Tesztelt tétel 123' in txt(host))
     go(cs, 'kezdolap'); cs.wait_for_timeout(900); go(cs, 'ev-fal'); ok('résztvevő: megnyílt az Év-fal', 'Tesztelt tétel 123' in txt(cs))
+    go(cs, 'kezdolap')
+    ok('kezdőlap: az 1. pecsét után megjelenik „A te 2026-od”', cs.locator('#myyear').count() == 1 and 'A te 2026-od, Csani' .lower() in cs.inner_text('#myyear').lower() and 'tétel' in cs.inner_text('#myyear'))
+    go(cs, 'ev-fal')
     ok('Év-fal: a „másképp csinálnánk” sorok név nélkül megjelennek', 'Tesztelt tanulság 456' in cs.inner_text('.redo.wall') and 'Csani' not in cs.inner_text('.redo.wall'))
     ok('Év-fal: az egész éves tétel külön sávban jelenik meg', 'Egész évben' in txt(cs) and cs.locator('.colh').count() == 6)
     cs.click('[data-act=mk] >> nth=0'); cs.wait_for_timeout(500)
@@ -152,6 +156,15 @@ with sync_playwright() as pw:
     ok('a nap után a címzett a teljes lapját kapja meg', cs.evaluate("async () => (await BE.load()).docs.filter(d => d.kind === 'kudos' && d.key === 'csani').length") == 7)
     ok('más borítékja a nap után nem jön le', cs.evaluate("async () => (await BE.load()).docs.filter(d => d.kind === 'kudos' && d.key !== 'csani' && d.owner !== 'csani').length") == 0)
     # --- minden nézet, mobil szélesség ---
+    # --- nyomtatható lapok ---
+    host.evaluate("window.print = () => { window.__printed = (window.__printed || 0) + 1; }; 0")
+    go(host, 'osszefoglalo')
+    host.click('[data-act=print][data-v=sheet]'); host.wait_for_timeout(200)
+    ok('nyomtatás: a Kérés-lap külön lapra kerül, gombok nélkül', host.locator('#print .pr-sheet section').count() == 3 and host.locator('#print button').count() == 0 and host.evaluate('window.__printed') == 1)
+    host.click('[data-act=print][data-v=cards]'); host.wait_for_timeout(200)
+    ok('nyomtatás: hat fókuszkártya gazdával és öt mezővel', host.locator('#print .pr-cards article').count() == 6 and host.locator('#print .pr-cards article >> nth=0 >> dt').count() == 5)
+    host.click('[data-act=print][data-v=all]'); host.wait_for_timeout(1700)
+    ok('nyomtatás: a teljes összefoglaló is nyomtatható, a téma utána visszaáll', host.locator('#print .pr-all section').count() >= 4 and host.evaluate("document.documentElement.getAttribute('data-theme')") in (None, 'dark', 'light') and host.locator('#print').is_hidden())
     m = br.new_context(viewport={'width': 390, 'height': 800}, reduced_motion='reduce'); mp = m.new_page(); mp.on('pageerror', lambda e: errs.append('mobil: ' + str(e)))
     mp.goto(URL); mp.wait_for_selector('#me'); mp.select_option('#me', label='Stefanie'); mp.wait_for_timeout(300); mp.click('[data-act=dphase][data-v=utana]'); mp.wait_for_timeout(400)
     mp.evaluate("location.hash = '#kitoltes'"); mp.wait_for_timeout(300)

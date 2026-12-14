@@ -27,6 +27,14 @@ A házigazda a napon telefonról vagy saját laptopról vezérel, a kivetítő k
 
 A névsor konfiguráció (seed), nem kódba égetett lista. Kezdő névsor: Stefanie (házigazda), Balázs, Boti, Csani, Judit, Krisz, Matyi, Norbi, Petra, valamint Beni előzetes kitöltés nélkül (13. pont).
 
+### „A te 2026-od"
+
+Az 1. pecsét feltörése után a kezdőlapon minden előzetes kitöltő személyes összegzést lát: hány tételben volt benne, hány kollégával, kikkel a legtöbbet, mely fókusz(ok)ban volt a legerősebb, és hány jelölést kaptak a munkái. Csak már megnyílt adatból (1. pecsét tételei és jelölői) számol; a jelölések élőben frissülnek.
+
+### Nyomtatható lapok
+
+Az Összefoglalóból három lap nyomtatható (vagy menthető PDF-be a böngésző nyomtatási ablakából): az egyoldalas Kérés-lap, a hat fókuszkártya (két oldal), és a teljes összefoglaló. A lap a rejtett `#print` elembe épül, a nyomtatási stílus csak azt mutatja; nyomtatás idejére az oldal világos témára vált.
+
 ### Sorsoló
 
 A házigazda-nézetben négy sorsolás indítható, bármelyik fázisban: triók az 1. blokkhoz, párok a sétához, három asztal a fő műhelyhez (az első név az asztalgazda; a házigazda nem lehet az), és a vörös csapat három szerepe (a házigazda nélkül). Az eredmény a közös állapotban (`state.draw`) él, és mindenki a kezdőlapon látja, a saját helyét kiemelve. Újrasorsolás előtt megerősítést kér.
