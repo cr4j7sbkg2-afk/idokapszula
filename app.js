@@ -26,10 +26,14 @@ const IDOK = k => typeof k === 'string' && /^[a-z0-9_-]{1,30}$/.test(k);
 const DAY0 = Date.parse('2026-12-17T10:00:00+01:00');   /* a nap kezdete */
 const VPOS = {balazs:{x:50,b:34,h:12,tx:50,tb:41,th:7.5,d:.1,a:'bell'}, judit:{x:37,b:31,h:13.5,tx:30,tb:39,th:8,d:.18,a:'sway'}, beni:{x:63,b:30,h:14,tx:70,tb:38,th:8.5,d:.2,a:'walk'}, matyi:{x:44,b:17,h:17,tx:52,tb:29,th:9.5,d:.45,a:'sled'}, boti:{x:25,b:17,h:21,tx:21,tb:27,th:11.5,d:.5,a:'throw'}, stefanie:{x:70,b:18,h:21,tx:66,tb:27,th:11.5,d:.5,a:'chat'}, krisz:{x:79,b:16,h:23,tx:84,tb:26,th:12.5,d:.55,a:'chat2'}, csani:{x:9,b:4,h:36,tx:14,tb:12,th:17,d:.95,a:'pillow'}, norbi:{x:21,b:5,h:34,tx:38,tb:12,th:16.5,d:.9,a:'pillow2'}, petra:{x:88,b:5,h:25,tx:79,tb:13,th:11,d:.9,a:'breathe'}};
 const VSAY = {csani:['Párnacsata! A diótörő sosem hátrál.', 'Ez taktikai visszavonulás volt, nem menekülés.'], norbi:['Ezt a párnát a műhelyben teszteltük. Sajnos.', 'Elf-szabály: aki nevet, az kap még egyet.'], boti:['Világít az orrom, repül a párnám.', 'Szaloncukorért cserébe abbahagyom. Talán.'], petra:['Csss, az őzike most ismerkedik.', 'Ő a legújabb kolléga. Neki még nem kell kitöltenie semmit.'], stefanie:['Ezt a kakaót is beírom a 2027-es tervekbe.', 'A pálcám cukorból van, de a határidő nem.'], krisz:['Hó-hó-hó! A szakáll a sajátom, a kakaó is.', 'Idén mindenki jó volt. Szinte mindenki.'], balazs:['Mindenki a főtérre! Csütörtök 10-kor csengetek!', 'Bimm-bamm! Már csak a kitöltésed hiányzik.'], beni:['Friss mézeskalács, az inas sütötte!', 'Az első hetem, és máris pékmester vagyok.'], judit:['Mennyből az angyal… a többit fejből tudom.', 'Kívánságot fogadok, csak szépen kérd.'], matyi:['Virgács fel, szánkó le! Ki jön velem?', 'Nem vagyok gonosz Krampusz, csak gyors.']};
+let TFLIP = null;   /* érintőképernyőn az éppen megfordított csapatkártya */
 let VB = null, vbT = 0, vbN = {};   /* az éppen látszó szövegbuborék: csak ezen az eszközön, nem kerül az állapotba */
 const cdNow = () => { let u = Math.max(0, Math.floor((DAY0 - Date.now()) / 1000)); const d = Math.floor(u / 86400); u %= 86400; const h = Math.floor(u / 3600); u %= 3600; return [d, h, Math.floor(u / 60), u % 60].map(v => String(Math.min(v, 99)).padStart(2, '0')).join(''); };
 const cdText = () => Date.now() < DAY0 ? 'Évzáró és tervezőnap: csütörtök 10:00' : 'Megjött a nap! Együtt nyitjuk ki.';
 const WORDMARK = '<span class="wm-inno">Inno</span><span class="wm-x">X</span><span class="wm-mas">mas</span>';
+const heroCta = () => { if (!S) return ''; const n = doneCount(S.me), t = NST(S.me);
+  if (canFill()) return `<a class="xh-cta" href="#kitoltes">${n === 0 ? 'Kezdem a kitöltést' : n < t ? `Folytatom (${n}/${t})` : 'Kész – átnézem a válaszaim'}</a>`;
+  return `<button type="button" class="xh-cta" data-act="scrollto" data-v="pecsetek">A nap menetrendje</button>`; };
 const xhero = () => { const c = cdNow(), cols = ['#E0243A', '#1F9A5E', '#F2B23D', '#2F6FD6'];
   return `<section class="xhero" aria-label="InnoXmas">
     <picture class="bg"><source media="(max-aspect-ratio: 4/5)" srcset="art/village-tall.webp"><img src="art/village-wide.webp" alt="" fetchpriority="high"></picture><div class="shade"></div><span class="moon" aria-hidden="true"></span>
@@ -38,26 +42,38 @@ const xhero = () => { const c = cdNow(), cols = ['#E0243A', '#1F9A5E', '#F2B23D'
     <p class="wordmark xh-title" aria-label="InnoXmas">${WORDMARK}</p>
     <div class="countdown"><div class="phase" id="cdPhase">${cdText()}</div>
       <div class="balls" aria-hidden="true">${[['d', 'nap'], ['h', 'óra'], ['m', 'perc'], ['s', 'mp']].map(([k, l], g) => `<div class="ballgroup"><div class="pair">${[0, 1].map(j => `<span class="gbm" data-k="${g * 2 + j}" style="color:${cols[g]}"><svg viewBox="0 0 100 130"><use href="#gbm"/></svg><b>${c[g * 2 + j]}</b></span>`).join('')}</div><small>${l}</small></div>`).join('')}</div></div>
+    <p class="xh-slogan" aria-hidden="true">Előre megírjuk. <em>Együtt nyitjuk ki.</em></p>${heroCta()}
   </section>`; };
-setInterval(() => { const g = document.querySelectorAll('.xhero .gbm'); if (!g.length) return; const c = cdNow(), ph = $('#cdPhase'), t = cdText(); if (ph && ph.textContent !== t) ph.textContent = t;
+setInterval(() => { if (S && new Date().getSeconds() % 15 === 0) document.querySelectorAll('[data-wst]').forEach(el => { const s = SEALS[+el.dataset.wst - 1]; if (!s) return; const t = sealText(s); if (el.textContent !== t) el.textContent = t;
+    const a = el.closest('.wseal'), w = (a || el.closest('.lock') || document).querySelector('.wax'), st = sealState(s); if (w && !w.classList.contains(st)) { w.classList.remove('open', 'soon', 'closed'); w.classList.add(st); if (st === 'open') { const nb = w.querySelector('b'); if (nb) nb.textContent = ''; } } if (a && !a.classList.contains(st)) { a.classList.remove('open', 'soon', 'closed'); a.classList.add(st); } });
+  const g = document.querySelectorAll('.xhero .gbm'); if (!g.length) return; const c = cdNow(), ph = $('#cdPhase'), t = cdText(); if (ph && ph.textContent !== t) ph.textContent = t;
   g.forEach(el => { const b = el.querySelector('b'), d = c[+el.dataset.k]; if (b && b.textContent !== d) { b.textContent = d; el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); } }); }, 1000);
 const xteam = () => { const cards = PEOPLE.filter(q => IDOK(q.id) && CHARS[q.id]).map(q => ({id:q.id, name:q.name, char:CHARS[q.id]})).concat(XGUESTS.filter(g => g && IDOK(g.id) && typeof g.name === 'string' && typeof g.char === 'string' && !CHARS[g.id]));
   return cards.length ? `<section class="xteam" aria-label="Az Innováció karácsonyi csapata"><p class="wordmark" aria-hidden="true">${WORDMARK}</p><p class="xt-sub">Az Innováció karácsonyi csapata, 2026</p>
-    <div class="xt-grid">${cards.map(c => `<figure><img src="people/full/${c.id}.webp" alt="" loading="lazy" width="640" height="640"><figcaption><b>${esc(c.name)}</b><span>${esc(String(c.char))}</span></figcaption></figure>`).join('')}</div></section>` : ''; };
+    <div class="xt-grid">${cards.map(c => { const win = !!CALPOS[c.id] && PEOPLE.some(q => q.id === c.id), line = (VSAY[c.id] || [])[0] || 'Vendégségbe jön a műhelybe.';
+      return `<figure><button type="button" class="xt-card${TFLIP === c.id ? ' flip' : ''}" data-act="tcard" data-v="${c.id}" aria-label="${esc(c.name)}, ${esc(String(c.char))}${win ? '. Ugrás az ablakához.' : ''}"><span class="fr"><img src="people/full/${c.id}.webp" alt="" loading="lazy" width="640" height="640"></span><span class="bk"><i>„${esc(line)}”</i>${win ? '<u>Megnézem az ablakát</u>' : ''}</span></button><figcaption><b>${esc(c.name)}</b><span>${esc(String(c.char))}</span></figcaption></figure>`; }).join('')}</div></section>` : ''; };
 
+let dhT = 0, dhWas = null;
+const doneHint = now => { if (dhWas === false && now && !celebDone()) { clearTimeout(dhT); dhT = setTimeout(() => { if (S && isDone(S.me) && !celebDone() && view().id === 'kitoltes') { FX.burst(60); toast('Megvan mind! A kezdőlapon kinyílt az ablakod.'); } }, 2500); } if (!now) clearTimeout(dhT); dhWas = now; };
 /* ---- adventi ház: akinek kész a kitöltése, annak kinyílik az ablaka, és megjelenik benne a karaktere. Csak a kész/nem kész állapotból rajzol, amit a kezdőlap amúgy is mutat. ---- */
 const CALPOS = {judit:[20.5,27,8.5,17], stefanie:[45.8,27,8.6,14.5], matyi:[70.6,27.5,10,15.5], csani:[20.5,46,8.5,17], norbi:[45.5,47,9,13.5], krisz:[71,47.5,9,17], petra:[15.2,74,19,15], boti:[72,73,8.5,10.5], beni:[45.5,12.5,8.5,7.5], balazs:[44.6,71,11.6,18.5]};
 const calAt = {}; let calInit = false;
+const celebKey = () => 'ik-celeb-' + pid(S.me);
+const celebDone = () => { try { return localStorage.getItem(celebKey()) === '1'; } catch (e) { return true; } };
+const celebMark = () => { try { localStorage.setItem(celebKey(), '1'); } catch (e) {} };
 const isDone = i => i >= 0 && FILLS(i) && doneCount(i) === NST(i);
 const xcal = () => { const now = Date.now(), ids = Object.keys(CALPOS).filter(k => CHARS[k] && PEOPLE.some(q => q.id === k)); if (!ids.length) return '';
-  const st = ids.map(k => { const i = PEOPLE.findIndex(q => q.id === k), open = isDone(i); if (open && !(k in calAt)) { calAt[k] = calInit ? now : 0; if (calInit && i === S.me) setTimeout(() => { FX.burst(110); SND.bell(); }, 1300); } if (!open) delete calAt[k];
-    return {k, name:PEOPLE[i].name, open, el:open ? now - calAt[k] : 0}; });
+  const st = ids.map(k => { const i = PEOPLE.findIndex(q => q.id === k), open = isDone(i); if (open && !(k in calAt)) calAt[k] = calInit ? now : 0; if (!open) delete calAt[k];
+    /* a saját ablak első megpillantása: konfetti, az oldal a házhoz görget, az ablak most nyílik ki */
+    if (open && i === S.me && FX.on && !celebDone()) { celebMark(); calAt[k] = now + 900; setTimeout(() => { const h = document.querySelector('.xhouse'); if (h) h.scrollIntoView({block:'center', behavior:RM ? 'auto' : 'smooth'}); }, 250); setTimeout(() => { FX.burst(130); SND.bell(); toast('Kész! Kinyílt az ablakod az adventi házon.'); }, 1500); }
+    return {k, i, name:PEOPLE[i].name, open, el:open ? now - calAt[k] : 0, d:doneCount(i), t:NST(i)}; });
   calInit = true; const n = st.filter(x => x.open).length;
   return `<section class="xpanel xcal"><p class="xp-kick">az adventi ház</p><h2 class="xp-title">Kinek világít már az ablaka?</h2><p class="xp-lede">Akinek kész a kitöltése, annak kinyílik az ablaka, és kinéz rajta a karaktere. <b>${n} / ${st.length}</b> ablak nyitva.</p>
-    <div class="xhouse" role="img" aria-label="Adventi ház: ${n} / ${st.length} ablak nyitva.${n ? ' Nyitva: ' + st.filter(x => x.open).map(x => esc(x.name)).join(', ') + '.' : ''}"><img class="himg" src="art/calendar.webp" alt="" loading="lazy">
+    <div class="xhouse" role="group" aria-label="Adventi ház: ${n} / ${st.length} ablak nyitva"><img class="himg" src="art/calendar.webp" alt="" loading="lazy">
       ${st.map(x => { const [l, t, w, h] = CALPOS[x.k], just = x.open && x.el < 3200;
-        return `<span class="flap ${x.open ? 'open' : 'closed'}${just ? ' just' : ''}" style="left:${l}%;top:${t}%;width:${w}%;height:${h}%${just ? `;--d:-${x.el}ms` : ''}"><span class="inner">${x.open ? `<img src="people/full/${x.k}.webp" alt="" loading="lazy">` : ''}</span><span class="leaf"><span class="front" style="background-size:${(100 / w * 100).toFixed(2)}% ${(100 / h * 100).toFixed(2)}%;background-position:${(l / (100 - w) * 100).toFixed(2)}% ${(t / (100 - h) * 100).toFixed(2)}%"></span><span class="back"></span></span>${x.open ? '' : '<span class="twinkle"></span>'}</span>`; }).join('')}
-      ${st.map(x => { const [l, t, w, h] = CALPOS[x.k]; return `<span class="plaque${x.open ? ' open' : ''}" style="left:${l + w / 2}%;top:${t + h}%"><i class="holly"></i><b>${esc(x.name)}</b></span>`; }).join('')}</div></section>`; };
+        return `<span class="flap ${x.open ? 'open' : 'closed'}${just ? ' just' : ''}${x.i === S.me ? ' mine' : ''}" id="ablak-${x.k}" tabindex="0" role="img" aria-label="${esc(x.name)}: ${x.open ? 'kész, az ablak nyitva' : x.d + ' / ' + x.t + ' lépés'}" style="left:${l}%;top:${t}%;width:${w}%;height:${h}%${just ? `;--d:${-x.el}ms` : ''}"><span class="fprog">${x.open ? 'kész' : x.d + '/' + x.t}</span><span class="inner">${x.open ? `<img src="people/full/${x.k}.webp" alt="" loading="lazy">` : ''}</span><span class="leaf"><span class="front" style="background-size:${(100 / w * 100).toFixed(2)}% ${(100 / h * 100).toFixed(2)}%;background-position:${(l / (100 - w) * 100).toFixed(2)}% ${(t / (100 - h) * 100).toFixed(2)}%"></span><span class="back"></span></span>${x.open ? '' : '<span class="twinkle"></span>'}</span>`; }).join('')}
+      ${st.map(x => { const [l, t, w, h] = CALPOS[x.k]; return `<span class="plaque${x.open ? ' open' : ''}" style="left:${l + w / 2}%;top:${t + h}%"><i class="holly"></i><b>${esc(x.name)}</b></span>`; }).join('')}</div>
+    <details class="whodone"><summary>Ki van kész? <b>${n} / ${st.length}</b> · a teljes lista</summary><div class="row">${st.map(x => `<span class="chip ${x.open ? 'good' : 'warn'}">${av(x.i, 's')}${esc(x.name)} · ${x.open ? 'kész' : x.d + '/' + x.t}</span>`).join('')}</div></details></section>`; };
 
 /* ---- a csapat karácsonyfája: az égősor a csapat haladását mutatja, a díszek a kollégák; a díszek meglökhetők, a szaloncukor kibontható.
    Amit valaki a fával csinál, csak a saját eszközén látszik, és nem kerül az állapotba. A szaloncukor-üzenetek az InnoXmas oldalról származnak. ---- */
@@ -116,7 +132,7 @@ const xtree = () => { const fl = PEOPLE.map((_, i) => i).filter(FILLS); if (!fl.
         return `<button type="button" class="ov szc" data-act="szc" data-v="${n}" aria-label="Szaloncukor: bontsd ki" style="${tpos(x, y)};animation-delay:${(-n * .7).toFixed(1)}s"><svg viewBox="-30 -14 60 28"><path d="M-30 -9 L-16 -4 L-30 0 L-16 4 L-30 9 L-14 9 L-14 -9Z" fill="${c}" opacity=".9"/><path d="M30 -9 L16 -4 L30 0 L16 4 L30 9 L14 9 L14 -9Z" fill="${c}" opacity=".9"/><rect x="-15" y="-9" width="30" height="18" rx="4" fill="${c}"/><rect x="-15" y="-9" width="30" height="7" rx="3" fill="rgba(255,255,255,.45)"/><path d="M-8 9 V-9 M0 9 V-9 M8 9 V-9" stroke="rgba(255,255,255,.35)" stroke-width="1.2"/></svg></button>`; }).join('')}
     </div>
     <p class="xfort" role="status">${xMsg ? `<span aria-hidden="true">${xMsg.i}</span> ${xMsg.b ? `<b>${esc(xMsg.b)}:</b> ` : ''}${esc(xMsg.t)}` : ''}</p>
-    <p class="xp-note">Az égősor a csapat haladását mutatja: <b>${lit} / ${nb} égő</b> világít. ${mine ? 'A gyertyák égnek, mert neked már nincs teendőd.' : TR.lit ? 'A gyertyákat most te gyújtottad meg; maguktól akkor égnek, ha a kitöltésed kész.' : 'A gyertyák akkor gyulladnak meg, ha a kitöltésed kész, vagy ha meglököd az asztalon álló gyertyát.'}</p>
+    <p class="xp-note">Az égősor a csapat haladását mutatja: a ${nb} égő a csapat összes kitöltési lépését jelképezi, most <b>${lit} világít</b> (${got} / ${tot} lépés kész). ${mine ? 'A gyertyák égnek, mert neked már nincs teendőd.' : TR.lit ? 'A gyertyákat most te gyújtottad meg; maguktól akkor égnek, ha a kitöltésed kész.' : 'A gyertyák akkor gyulladnak meg, ha a kitöltésed kész, vagy ha meglököd az asztalon álló gyertyát.'}</p>
     <div class="xp-tools"><button class="btn small" type="button" data-act="who" aria-pressed="${TR.who ? 'true' : 'false'}">Ki hozza az ajándékot? <b>${TR.who ? 'a Télapó' : 'a Jézuska'}</b></button><button class="btn small" type="button" data-act="sound" aria-pressed="${SND.on ? 'true' : 'false'}" title="Csengők és zörejek a fához és a faluhoz"><span aria-hidden="true">🔔</span> Hangok: ${SND.on ? 'be' : 'ki'}</button>
       ${left < SZCPOS.length ? `<span class="chip line">${left} szaloncukor maradt</span>` : ''}<button class="btn small" type="button" data-act="treereset">A fa alaphelyzetbe</button></div>
     <p class="xp-fine">${ev.length ? `Bújós manó: ${ev.length} napon megtalálva.` : 'Valahol a fa körül bújik egy manó. Minden nap máshol.'} Amit a fával csinálsz, csak nálad látszik.</p></section>`; };
@@ -149,7 +165,7 @@ const FHELP = [
   ['A bizonyíték: számokkal igazoljuk, mit hoznak az MVP-k és az ötletek. KPI-k, értékelőrendszer, dashboard, ötlettár-átfutás.', 'ötlettár-audit, innovációs érettségfelmérés, riportok és kimutatások, értékelési szempontok', 'KPI-szótár, élő dashboard egy adatforrásból, az ötletek átfutási idejének rövidítése'],
   ['A hordozó: így jut el az innováció a szakterületekhez és a kollégákhoz. Események, platform és belső AI-képesség.', 'CoLab Műhely, InnoChallenge, InnovationHUB platform, AI Sandbox, belső képzés vagy előadás', 'negyedéves CoLab Műhely, az InnovationHUB platform élesítése, AI-közösség, InnoChallenge-forduló']
 ];
-let fhOpen = !(window.matchMedia && window.matchMedia('(max-width: 720px)').matches);   /* telefonon csukva indul, hogy a beviteli mező ne csússzon messze le */
+let fhOpen = false;   /* csukva indul, hogy a beviteli mezők ne csússzanak messze le; aki kinyitja, annál nyitva marad */
 const focusHelp = yr => `<details class="fhelp" id="fhelp"${fhOpen ? ' open' : ''}><summary>Mi az öt fókusz? Rövid leírás és példák</summary>
   <p class="fh-lead">${yr === 26 ? 'Minden tételnél azt a fókuszt válaszd, amelyhez a munka leginkább tartozott.' : 'Minden sornál azt a fókuszt válaszd, amelyet a dolog leginkább előrevisz.'} A példák csak támpontok; ha valami kettőhöz is illik, a fontosabbat jelöld.</p>
   <div class="fh-grid">${[1, 2, 3, 4, 5, 0].map(f => `<div class="fh" data-l="${f || ''}"><b>${f ? f + ' · ' : ''}${esc(FOCUS[f])}</b><span>${esc(FHELP[f][0])}</span><small><i>Például${yr === 26 ? ' 2026-ból' : ' 2027-re'}:</i> ${esc(FHELP[f][yr === 26 ? 1 : 2])}</small></div>`).join('')}</div></details>`;
@@ -267,7 +283,7 @@ function chrome() {
   $('#stagebtn').setAttribute('aria-pressed', !!S.ui.stage);
   $('#nav').innerHTML = VIEWS.filter(v => (!v.host || isHost()) && (!v.sum || viewOpen(v))).map(v => {
     const o = viewOpen(v), s = v.seal;
-    return `<a class="stn${s ? '' : ' pl'}${o ? ' op' : ' lk'}${v.host ? ' host' : ''}" data-l="${s ? (s-1)%5+1 : ''}" href="#${v.id}"${v.id === cur.id ? ' aria-current="true"' : ''} title="${esc(v.n)}${o ? '' : ' (zárva)'}"><i>${s || ''}</i><span>${esc(v.n)}${o ? '' : '<span class="sr"> (zárva)</span>'}</span></a>`; }).join('');
+    return `<a class="stn${s ? ' sl' + (s === 1 ? ' sl-a' : s === 7 ? ' sl-z' : '') : ' pl'}${o ? ' op' : ' lk'}${v.host ? ' host' : ''}" data-l="${s ? (s-1)%5+1 : ''}" href="#${v.id}"${v.id === cur.id ? ' aria-current="true"' : ''} title="${esc(v.n)}${o ? '' : ' (zárva)'}"><i>${s || ''}</i><span>${esc(v.n)}${o ? '' : '<span class="sr"> (zárva)</span>'}</span></a>`; }).join('');
   $('#who').innerHTML = DEMO ? `<label class="row" style="gap:6px;font-size:.8rem;font-weight:700;flex-wrap:nowrap" for="me"><span class="lbl">Szereplő</span> <select id="me">${opt(P, S.me)}</select></label>` : `<span class="chip line">${av(S.me, 's')}${esc(P[S.me])}${isHost() ? ' · házigazda' : ''}</span><button class="btn small" data-act="leave" title="Közös vagy kölcsön gépen használd: ezután csak a személyes linkeddel lehet újra belépni">Kilépés</button>`;
   $('#proto').innerHTML = !DEMO ? '' : `<span class="chip prop">demó · mintaadat</span><b>Fázis:</b>` +
     PHASES.map(p => `<button class="btn small" data-act="dphase" data-v="${p[0]}" aria-pressed="${S.phase === p[0]}">${p[1]}</button>`).join('') +
@@ -275,9 +291,32 @@ function chrome() {
   $('#proto').hidden = !DEMO;
 }
 const head = (h, p, extra) => `<div class="vh"><h1>${h}</h1>${p ? `<p>${p}</p>` : ''}${extra || ''}</div>`;
+/* ---- viaszpecsét: zárt, hamarosan nyílik (a nyitás előtti 10 percben), feltört. Csak a pecsét állapotából és a menetrend időpontjából rajzol. ---- */
+const sealAt = s => { const [h, m] = s.t.split(':').map(Number), d = new Date(); d.setHours(h, m, 0, 0); return d.getTime(); };
+const sealMin = s => Math.ceil((sealAt(s) - Date.now()) / 60000);   /* hány perc múlva nyílik a menetrend szerint (csak a napon van értelme) */
+const sealState = s => sealOpen(s.id) ? 'open' : S.phase === 'nap' && sealMin(s) <= 10 ? 'soon' : 'closed';
+const sealText = s => { if (sealOpen(s.id)) return 'feltörve · megnyitható'; if (S.phase !== 'nap') return 'zárva · nyílik ' + s.t + '-kor'; const m = sealMin(s);
+  return 'nyílik ' + s.t + '-kor · ' + (m > 60 ? 'még ' + Math.floor(m / 60) + ' óra ' + (m % 60) + ' perc' : m > 0 ? 'még ' + m + ' perc' : 'a házigazda bármikor feltörheti'); };
+const wax = (n, st, cls) => `<span class="wax w${n || 0} ${st}${cls ? ' ' + cls : ''}" aria-hidden="true"><i class="h1"></i><i class="h2"></i><b>${st === 'open' ? '' : n || '·'}</b></span>`;
+/* a zárt nézetek saját szövege és a leendő elrendezés tartalom nélküli váza (g: a váz fajtája) */
+const LOCKS = {
+  'egy-szo': ['Egy szó', 'Itt gyűlnek majd a szavak: mindenki egyetlen szóval mondja el, milyen volt a 2026-ja.', 'cloud'],
+  'ev-fal': ['Év-fal', 'Itt áll majd össze, ki mivel töltötte az évet: negyedévenként, fókuszonként, egyetlen falon.', 'wall'],
+  'kitalalod': ['Kitalálod, kié?', 'Név nélküli kedvenc feladatok jönnek, és tippelünk, kié lehet. Utána leleplezés.', 'cards'],
+  'kozos-siker': ['Közös siker', 'Az osztály nagy közös sikerei egy listán, fejenként három ponttal szavazunk róluk.', 'bars'],
+  'koszonetfal': ['Köszönet', 'Mindenkit vár egy boríték. Egyenként nyitjuk ki, és akié, az csak hallgat.', 'env'],
+  'cimlap': ['Címlap', '2027 decemberének címlapja: mit írnak majd rólunk, ha jól sikerül az év.', 'sheet'],
+  'fokuszterkep': ['Fókuszok', 'Kiderül, hol torlódunk 2027-ben, és melyik fókuszra nem jelentkezett senki.', 'wall'],
+  'keres-lap': ['Kérés-lap', 'Az IT-akadályokból közösen írunk pontos kéréseket: mit, kitől, mikorra.', 'bars'],
+  'piacter': ['Piactér', 'Három zseton fejenként: mit vezetnél, hol lennél társ, kinek szurkolsz. Egyszerre fedjük fel.', 'cards'],
+  'level': ['Levél', 'Levelet írsz a 2027 decemberi önmagadnak. Lepecsételed, és egy évig csak te nyithatod ki.', 'sheet'],
+  'osszefoglalo': ['Összefoglaló', 'A nap végén itt áll össze minden egy nyomtatható lapon: döntések, gazdák, határidők.', 'sheet']};
+const ghost = g => `<div class="ghost g-${g}" aria-hidden="true">${Array.from({length:{wall:16, cards:3, bars:6, env:10, cloud:14, sheet:7}[g] || 6}, () => '<i></i>').join('')}</div>`;
 function locked(v) {
   const s = v.seal ? SEALS[v.seal-1] : null;
-  return `<div class="lock"><div class="ring">${s ? s.id : '·'}</div><div class="big">${s ? `${['Az','A','A','A','Az','A','A'][s.id-1]} ${s.id}. pecsét még zárva van` : v.sum ? 'Az összefoglaló a nap végén készül el' : 'Ez a nézet a napon nyílik meg'}</div><p style="color:var(--fg-2);max-width:52ch">${s ? `„${esc(s.name)}” – a házigazda ${s.t}-kor töri fel. Addig senki nem látja a többiek válaszait.` : 'A napi nézetek a nap reggelén válnak elérhetővé.'}</p>${isHost() && s ? `<a class="btn primary" href="#hazigazda">Házigazda-nézet</a>` : (DEMO ? `<span class="chip line hostonly">Demóban: Fázis „A nap”, szereplő: Stefanie, majd pecsét feltörése a Házigazda nézetben</span>` : '')}</div>`;
+  const L = LOCKS[v.id] || [v.n, '', 'sheet'];
+  return `<div class="lockwrap">${ghost(L[2])}<div class="lock">${wax(s ? s.id : 0, s ? sealState(s) : 'closed', 'lg')}<h1 class="lk-name">${esc(L[0])}</h1><p class="lk-what">${esc(L[1])}</p>
+    <div class="big">${s ? `${['Az','A','A','A','Az','A','A'][s.id-1]} ${s.id}. pecsét még zárva van` : v.sum ? 'Az összefoglaló a nap végén készül el' : 'Ez a nézet a napon nyílik meg'}</div><p class="lk-when">${s ? `<b data-wst="${s.id}">${sealText(s)}</b>. Addig senki nem látja a többiek válaszait.` : v.sum ? 'A házigazda a nap zárásakor teszi közzé.' : 'A napi nézetek a nap reggelén válnak elérhetővé.'}</p>${isHost() && s ? `<a class="btn primary" href="#hazigazda">Házigazda-nézet</a>` : (DEMO ? `<span class="chip line hostonly">Demóban: Fázis „A nap”, szereplő: Stefanie, majd pecsét feltörése a Házigazda nézetben</span>` : '')}</div></div>`;
 }
 
 /* ---- nézetek ---- */
@@ -337,14 +376,14 @@ R.kezdolap = () => {
     myYear() + xduo() +
     `<div class="cols" style="--n:2">
       ${!FILLS(S.me) ? `<div class="frame"><h2 class="eyebrow">Szia, ${esc(P[S.me])}!</h2><p style="color:var(--fg-2);max-width:48ch;margin-top:8px">${GUEST(S.me) ? 'Vendégként csatlakozol, előzetes kitöltés nélkül.' + (pid(S.me) === 'vendeg' ? ' Ezt a belépőt a többi vendéggel közösen használod, ezért a jelöléseitek és szavazataitok egy résztvevőként számítanak.' : '') : 'Neked nincs előzetes kitöltésed.'} A napon mindenben részt veszel: olvasol, jelölsz, tippelsz, asztalnál dolgozol, zsetont teszel le, és levelet írsz.</p></div>` : `<div class="frame"><div class="bar"><h2 class="eyebrow">A te kitöltésed, ${esc(P[S.me])}</h2><span class="chip ${n === nst ? 'good' : 'warn'}">${n} / ${nst} lépés</span></div>
-        <div class="row sp"><p style="color:var(--fg-2);max-width:44ch">${canFill() ? (n === nst ? 'Minden megvan. A lezárásig még bármit átírhatsz.' : MINI(S.me) ? 'Neked csak két rövid kérdés jut, kb. 10 perc. Menthetsz és visszatérhetsz.' : 'Kb. 45–60 perc. Menthetsz és visszatérhetsz, a lezárásig bármit átírhatsz.') : 'A kitöltés lezárult, a válaszaid megtekinthetők.'}</p><a class="btn primary" href="#kitoltes">${canFill() ? (n ? 'Folytatom a kitöltést' : 'Elkezdem') : 'Megnézem'}</a></div></div>`}
-      <div class="frame"><div class="bar"><h2 class="eyebrow">Ki van kész</h2><span class="chip line">csak az állapot látszik</span></div>
+        <div class="row sp"><p style="color:var(--fg-2);max-width:44ch">${canFill() ? (n === nst ? 'Kinyílt az ablakod. A lezárásig még bármit átírhatsz.' : MINI(S.me) ? 'Neked csak két rövid kérdés jut, kb. 10 perc. Menthetsz és visszatérhetsz.' : 'Kb. 45–60 perc. Menthetsz és visszatérhetsz, a lezárásig bármit átírhatsz.') : 'A kitöltés lezárult, a válaszaid megtekinthetők.'}</p><a class="btn primary" href="#kitoltes">${canFill() ? (n === nst ? 'Átnézem a válaszaim' : n ? 'Folytatom a kitöltést' : 'Elkezdem') : 'Megnézem'}</a></div></div>`}
+      <div class="frame whoframe"><div class="bar"><h2 class="eyebrow">Ki van kész</h2><span class="chip line">csak az állapot látszik</span></div>
         <div class="row">${P.map((p, i) => { if (!FILLS(i)) return ''; const d = doneCount(i), t = NST(i); return `<span class="chip ${d === t ? 'good' : 'warn'}">${av(i, 's')}${esc(p)} · ${d === t ? 'kész' : d + '/' + t}</span>`; }).join('')}</div></div>
     </div>
     ${S.phase === 'utana' && FILLS(S.me) ? `<div class="frame"><div class="row sp"><div><h2 class="eyebrow">A te lapod emlékbe</h2><p class="mut" style="margin-top:6px;max-width:60ch">A neked írt üzenetek és a saját válaszaid egy nyomtatható lapon. Csak te látod; a nyomtatási ablakban PDF-be is mentheted.</p></div><button class="btn primary" data-act="print" data-v="mine">Saját lap nyomtatása</button></div></div>` : ''}
     ${drawBox(false)}
-    <div class="frame"><div class="bar"><h2 class="eyebrow">Hét pecsét a menetrend sorrendjében</h2><span class="chip line">${SEALS.filter(s => sealOpen(s.id)).length} / 7 nyitva</span></div>
-      <div class="path">${SEALS.map(s => `<a href="#${s.view}" class="${sealOpen(s.id) ? 'on' : 'plan'}"><b>${s.id}. ${esc(s.name)}</b><small>${sealOpen(s.id) ? 'nyitva' : 'zárva · ' + s.t}</small></a>`).join('')}</div></div>` + xteam();
+    <div class="frame sealframe"><div class="bar"><h2 class="eyebrow">Hét pecsét a menetrend sorrendjében</h2><span class="chip line">${SEALS.filter(s => sealOpen(s.id)).length} / 7 nyitva</span></div>
+      <div class="wseals" id="pecsetek">${SEALS.map(s => `<a href="#${s.view}" class="wseal ${sealState(s)}" data-ws="${s.id}">${wax(s.id, sealState(s))}<b>${s.id}. ${esc(s.name)}</b><small data-wst="${s.id}">${sealText(s)}</small></a>`).join('')}</div></div>` + xteam();
 };
 
 /* az új kolléga rövid lapja: öt téma, amivel foglalkozna, és két mondat magáról */
@@ -811,6 +850,7 @@ async function boot(code) {
 /* ---- render ---- */
 function render() {
   if (!S) return;
+  sealWatch();
   chrome();
   const v = view();
   $('#app').innerHTML = (v.host || viewOpen(v)) ? R[v.id]() : locked(v);
@@ -825,14 +865,27 @@ function tick() {
   top.hidden = false; top.textContent = t; top.title = S.timer.label; top.classList.toggle('end', left < 0);
 }
 setInterval(tick, 1000);
+/* a pecséttörés látványa: megremeg, megreped, a két fele szétcsúszik, konfetti. Csak rajzol, az állapothoz nem nyúl. */
+let cerBusy = false, sealSeen = null;
+const crackHtml = (n, cls, top, big) => `<div class="crack ${cls}"><span>${top}</span>${big ? `<b class="cnt">${big}</b>` : ''}${wax(n, cls.includes('open') ? 'open' : 'closed', 'xl')}<em>${esc(SEALS[n-1].name)}</em></div>`;
+function crack(n, after) {
+  const el = $('#cer'); cerBusy = true;
+  const end = () => { el.classList.remove('on', 'done'); el.innerHTML = ''; cerBusy = false; if (after) after(); };
+  el.classList.add('on');
+  if (RM) { el.innerHTML = crackHtml(n, 'open fade', `${n}. pecsét feltörve`); return setTimeout(end, 700); }
+  el.innerHTML = crackHtml(n, 'shake', `${n}. pecsét`);
+  setTimeout(() => { el.innerHTML = crackHtml(n, 'open split', `${n}. pecsét feltörve`); FX.burst(); SND.bell(); }, 650);
+  setTimeout(end, 1900);
+}
+/* aki nézi, annál is lejátszódik, amikor a házigazda feltör egy pecsétet */
+const sealWatch = () => { const now = S.seals.map(x => !!x.open); if (sealSeen && !cerBusy && S.phase === 'nap') { const i = now.findIndex((o, k) => o && !sealSeen[k]); if (i >= 0) crack(i + 1); } sealSeen = now; };
 function ceremony(n) {
   const s = SEALS[n-1], el = $('#cer');
-  const fin = () => { S.seals[n-1].open = true; S.seals[n-1].at = Date.now(); save(0);
-    el.classList.add('on', 'done'); el.innerHTML = `<div><span>${n}. pecsét feltörve</span><div class="cring"><em>${esc(s.name)}</em></div></div>`; FX.burst();
-    setTimeout(() => { el.classList.remove('on', 'done'); el.innerHTML = ''; location.hash = '#' + s.view; render(); }, RM ? 0 : 1300); };
-  if (RM) return fin();
-  let c = 3; el.classList.add('on');
-  (function step() { if (c === 0) return fin(); el.innerHTML = `<div><span>${n}. pecsét · ${esc(s.name)}</span><div class="cring"><b>${c}</b></div></div>`; c--; setTimeout(step, 800); })();
+  const fin = () => { S.seals[n-1].open = true; S.seals[n-1].at = Date.now(); if (sealSeen) sealSeen[n-1] = true; cerBusy = true; save(0); crack(n, () => { location.hash = '#' + s.view; render(); }); };
+  if (RM || !S.ui.stage) return fin();
+  /* kivetítő módban előbb teljes képernyős visszaszámlálás */
+  let c = 3; el.classList.add('on'); cerBusy = true;
+  (function step() { if (c === 0) return fin(); el.innerHTML = crackHtml(n, 'count', `${n}. pecsét`, c); c--; setTimeout(step, 800); })();
 }
 
 /* ---- műveletek ---- */
@@ -861,6 +914,9 @@ const A = {
       [['Jézuska', 'Karácsonykor én jövök, ez így van rendjén.'], ['Télapó', 'December 6-án már itt jártam, csak benéztem a bejgliért.'], ['Jézuska', 'Akkor te csengess, én hozom a fát.'], ['Télapó', 'Megegyeztünk. A szaloncukron viszont megosztozunk.']]
         .forEach(([b, t], n) => later(() => { xMsg = {i:n % 2 ? '🎅' : '👼', b, t}; if (n % 2) SND.jingle(); else SND.bell(); if (n === 3) TR.dlg = 0; xr(); }, n * 2400)); } },
   sound: () => { SND.set(!SND.on); if (SND.on) SND.chime(); },
+  scrollto: d => { const id = d.v; setTimeout(() => { const e = IDOK(id) && document.getElementById(id); if (e) e.scrollIntoView({block:'start', behavior:RM ? 'auto' : 'smooth'}); }, 60); },
+  tcard: d => { const k = d.v, hov = window.matchMedia && matchMedia('(hover: hover)').matches; if (!IDOK(k)) return; if (!hov && TFLIP !== k) { TFLIP = k; return; } TFLIP = null;
+    setTimeout(() => { const e = document.getElementById('ablak-' + k); if (!e) return; e.scrollIntoView({block:'center', behavior:RM ? 'auto' : 'smooth'}); e.classList.add('ping'); setTimeout(() => e.classList.remove('ping'), 2600); }, 60); },
   vsay: d => { const l = VSAY[d.v]; if (!l) return; ({balazs:SND.bell, boti:SND.whoosh, matyi:SND.jingle, judit:SND.chime, stefanie:SND.clink, krisz:SND.clink}[d.v] || SND.pop)(); vbN[d.v] = (vbN[d.v] || 0) + 1; VB = {k:d.v, t:l[(vbN[d.v] - 1) % l.length]}; clearTimeout(vbT); vbT = setTimeout(() => { VB = null; document.querySelectorAll('.vbubble').forEach(x => x.remove()); }, 3600); },
   leave: () => ask('Kilépsz ezen az eszközön? A válaszaid megmaradnak; visszalépni a személyes linkeddel tudsz.', 'Kilépek', () => { Promise.resolve(BE.leave && BE.leave()).catch(() => {}).then(() => { location.hash = ''; location.reload(); }); }),
   reset: () => ask('Minden beírt adat elvész, és visszaállnak a mintaadatok. Biztos?', 'Visszaállítom', () => { BE.reset(); location.hash = '#kezdolap'; refresh(true); toast('Mintaadatok visszaállítva'); }),
@@ -965,7 +1021,7 @@ document.addEventListener('input', ev => {
     if (e.tagName === 'SELECT' && d.re) return render();
     if (d.k === 'entries' && d.f === 'text') { const sg = SUGG.find(x => x[0] === e.value.trim()); if (sg) { o.focus = sg[1]; const fs = e.closest('.qline') && e.closest('.qline').querySelector('select[data-f="focus"]'); if (fs) fs.value = String(sg[1]); } }
     const c = $('[data-cnt="' + d.id + '"]'); if (c) c.textContent = e.value.length + ' / 300';
-    if (view().id === 'kitoltes') { const dn = stepDone(S.me); [].forEach.call(document.querySelectorAll('#steps button'), (b, i) => b.classList.toggle('ok', dn[i])); const n = dn.filter(Boolean).length, pr = $('#prog'); pr.textContent = n + ' / ' + NST(S.me) + ' kész'; pr.className = 'chip ' + (n === NST(S.me) ? 'good' : 'warn'); } }
+    if (view().id === 'kitoltes') { const dn = stepDone(S.me); [].forEach.call(document.querySelectorAll('#steps button'), (b, i) => b.classList.toggle('ok', dn[i])); const n = dn.filter(Boolean).length, pr = $('#prog'); pr.textContent = n + ' / ' + NST(S.me) + ' kész'; pr.className = 'chip ' + (n === NST(S.me) ? 'good' : 'warn'); doneHint(n === NST(S.me)); } }
   else if (d.sh) S.sheet[d.sh][+d.i][d.f] = e.value;
   else if (d.fc) S.fcards[+d.fc][d.f] = e.value;
   else if (e.id === 'word-a') S.words[S.me].a = e.value.trim();

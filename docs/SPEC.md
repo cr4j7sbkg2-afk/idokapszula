@@ -45,6 +45,15 @@ A kitöltők a 4. lépésben neki is írhatnak üdvözlést; ez nem kötelező, 
 
 Mindenki mellett megjelenik egy karakter (fejléc, „Ki van kész”, borítékok, „A te 2026-od”, saját lap). A `people/people.js` adja meg, kinek van képe a `people/` mappában; akinek nincs, rajzolt manót kap a saját színével. A fájlnevet a kliens ellenőrzi, kép csak a saját oldalról tölthető be.
 
+### Pecsétek, zárt nézetek, kész állapot (megjelenés)
+
+- **Viaszpecsét:** a hét pecsét a kezdőlapon és a zárt nézeteken viaszpecsétként jelenik meg, három állapotban: zárt, hamarosan nyílik (a napon, a menetrend szerinti nyitás előtti 10 percben lüktet), feltört (kettérepedt, pipával). Alatta a nyitás időpontja, a napon visszaszámlálással („nyílik 10:20-kor · még 12 perc”). Az időpont a menetrendé; a pecsétet továbbra is csak a házigazda töri fel.
+- **Pecséttörés:** amikor a házigazda feltör egy pecsétet, teljes képernyős rétegen a pecsét megremeg, megreped, a két fele szétcsúszik, konfetti hull (kb. 2 mp); ugyanez lejátszódik mindenkinél, aki éppen nézi az oldalt. Kivetítő módban előtte 3–2–1 visszaszámlálás fut. Csökkentett mozgás mellett csak áttűnés. A réteg csak rajzol, az állapothoz nem nyúl.
+- **Zárt nézet:** minden zárt nézet a saját nevét, egy mondatot arról, mi lesz ott, a pecsétjét és a nyitás idejét mutatja, mögötte a leendő elrendezés elmosott, üres váza áll (`LOCKS` az `app.js`-ben). Valós válasz a nyitás előtt nem kerül a DOM-ba.
+- **Fő gomb a nyitóképen:** a visszaszámláló alatt a szlogen és egy gomb áll, amely a kitöltés állapotát követi („Kezdem a kitöltést”, „Folytatom (n/7)”, „Kész – átnézem a válaszaim”); lezárás után „A nap menetrendje”, amely a pecsétsorhoz görget.
+- **Kész állapot:** amikor valaki először látja készen a saját kitöltését a kezdőlapon, az oldal a házhoz görget, a saját ablaka kinyílik, konfetti hull. Ez eszközönként és személyenként egyszer fut le (`ik-celeb-<azonosító>` a böngészőben), az adatbázisba nem kerül.
+- **Ház és lista:** a ház ablakára húzva vagy fókuszálva megjelenik az illető haladása („5/7”); a „Ki van kész” lista InnoXmas módban a ház alatt, összecsukható sorban áll. A csapatkép kártyái megfordulnak, kattintásra az illető ablakához ugranak.
+
 ### InnoXmas (ünnepi mód)
 
 A fejléc „InnoXmas” kapcsolója (alapból be, a választást a böngésző megjegyzi): az InnoXmas-látvány (karácsonyi falu háttér, papír-kártyák, cukorka-gombok, saját betűk), hóesés, konfetti a pecsétfeltörésnél, a közös sikerek kihirdetésénél, a levél lepecsételésénél és a nap zárásánál, valamint ajándékként megjelenő borítékok. Csökkentett mozgás beállításnál a hó és a konfetti nem fut. Hang nincs.
