@@ -295,7 +295,7 @@ Eldőlt (2026. december 13.):
 - Ha valaki hiányzik, a tartalma megnyílik a többiekével együtt; a köszöneteit utólag, személyesen kapja meg, zsetont másnap tesz.
 - Adatmegőrzés: 30 nap, utána export és törlés; a levelek 2027 decemberéig maradnak.
 - Tizedik résztvevő: Beni (új gyakornok, ez az első napja). Neki nincs előzetes kitöltés (`has_prefill = false`): nem szerepel a „ki van kész” listán, nem ír és nem kap köszönetet, nincs borítékja, nem kerül be a „Kitalálod, kié?” körökbe, és a közös sikerről nem szavaz. A napon minden másban részt vesz: egy szó, jelölők, tippek, asztalkártyák, kártyaszavazás, zsetonok, levél.
-- Vendég (`is_guest = true`, `has_prefill = false`): egy közös belépőlink az alkalmi vendégeknek (pl. Zoli, Peti). Mindent lát, amit a résztvevők, és ugyanabban vehet részt, mint Beni; a link több eszközön is beváltható, de egy résztvevőként számít (egy szó, egy szavazatkészlet, egy zsetonsor, egy levél). Sorsolásba nem kerül, és a „hányan tették le / pecsételték le” létszámba nem számít bele.
+- Vendég (`is_guest = true`, `has_prefill = false`): Zoli és Peti saját vendégbelépőt kap, külön résztvevőként (saját szó, szavazatok, zsetonok, levél); emellett marad egy közös „Vendég” tartalék belépő alkalmi vendégnek. Mindent lát, amit a résztvevők, és ugyanabban vehet részt, mint Beni; a link több eszközön is beváltható, de egy résztvevőként számít (egy szó, egy szavazatkészlet, egy zsetonsor, egy levél). Sorsolásba nem kerül, és a „hányan tették le / pecsételték le” létszámba nem számít bele.
 - A megerősített fókuszkártya bekerül a gazda egyéni 2027-es céljai közé.
 
 A megvalósításban így dőlt el (felülbírálható):

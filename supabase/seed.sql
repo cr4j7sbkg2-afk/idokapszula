@@ -11,8 +11,10 @@ insert into people (id, name, ord, is_host, has_prefill, is_guest, code) values
   ('norbi',    'Norbi',    7, false, true, false,  substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
   ('petra',    'Petra',    8, false, true, false,  substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
   ('beni',     'Beni',     9, false, false, false, substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
-  -- közös vendégbelépő (pl. Zoli, Peti): mindent lát és mindenben részt vehet, ami nem az előzetes kitöltésre épül
-  ('vendeg',   'Vendég',  10, false, false, true,  substr(replace(gen_random_uuid()::text, '-', ''), 1, 16))
+  -- vendégek: mindent látnak és mindenben részt vehetnek, ami nem az előzetes kitöltésre épül; sorsolásba és létszámba nem számítanak
+  ('vendeg',   'Vendég',  10, false, false, true,  substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),   -- közös tartalék belépő alkalmi vendégnek
+  ('zoli',     'Zoli',    11, false, false, true,  substr(replace(gen_random_uuid()::text, '-', ''), 1, 16)),
+  ('peti',     'Peti',    12, false, false, true,  substr(replace(gen_random_uuid()::text, '-', ''), 1, 16))
 on conflict (id) do nothing;
 
 insert into docs (kind, owner, key, data) values ('state', '-', 'main', jsonb_build_object(

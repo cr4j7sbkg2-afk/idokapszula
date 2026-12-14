@@ -15,7 +15,7 @@ window.IDOKAPSZULA_CHARS = {
   beni: 'Mézeskalács-inas',
   balazs: 'A Csengős'
 };
-/* vendégek a csapatképen: nekik nincs saját belépőjük, a közös Vendég belépőt használják */
+/* vendégek a csapatképen: saját vendégbelépőjük van (zoli, peti), de karakterük nem kerül a faluba, a házra és a fára */
 window.IDOKAPSZULA_GUESTS = [
   { id: 'peti', name: 'Peti', char: 'Karácsonyi postás' },
   { id: 'zoli', name: 'Zoli', char: 'Szánhajtó kapitány' }
@@ -29,6 +29,8 @@ window.IDOKAPSZULA_AVATARS = {
   krisz: 'krisz.webp',
   matyi: 'matyi.webp',
   norbi: 'norbi.webp',
+  peti: 'peti.webp',
   petra: 'petra.webp',
-  stefanie: 'stefanie.webp'
+  stefanie: 'stefanie.webp',
+  zoli: 'zoli.webp'
 };

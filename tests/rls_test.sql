@@ -244,8 +244,8 @@ select set_config('request.jwt.claim.sub', '33333333-3333-3333-3333-333333333333
 select t_eq('második eszköz ugyanazzal a kóddal', (case when claim(current_setting('t.code'))->>'id' = 'beni' then 1 else 0 end)::bigint, 1);
 select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', true);
 select t_eq('az első eszköz is belépve marad', (case when whoami()->>'id' = 'beni' then 1 else 0 end)::bigint, 1);
-select t_eq('a névsor kódok nélkül 11 fő (10 + a közös vendég)', jsonb_array_length(roster())::bigint, 11);
-select t_eq('a névsorban egy vendég van megjelölve', (select count(*) from jsonb_array_elements(roster()) e where (e->>'is_guest')::boolean), 1);
+select t_eq('a névsor kódok nélkül 13 fő (10 + Zoli, Peti és a közös tartalék vendég)', jsonb_array_length(roster())::bigint, 13);
+select t_eq('a névsorban három vendég van megjelölve', (select count(*) from jsonb_array_elements(roster()) e where (e->>'is_guest')::boolean), 3);
 select t_fails('a people tábla közvetlenül nem olvasható', $q$select code from people$q$);
 commit;
 
@@ -265,7 +265,7 @@ insert into docs (kind, owner, key, data) values ('vote', 'judit', 'main', '{"v"
 select t_eq('három szavazat leadható', (select count(*) from docs where kind = 'vote' and owner = 'judit' and data->'v'->>'s_csani' = '2'), 1);
 select t_eq('eszközszámot a résztvevő nem kap', (select count(*) from (select summary()->'devices' d) x where jsonb_typeof(d) = 'object'), 0);
 select t_as('stefanie');
-select t_eq('eszközszámot a házigazda lát', (select count(*) from jsonb_object_keys(summary()->'devices')), 11);
+select t_eq('eszközszámot a házigazda lát', (select count(*) from jsonb_object_keys(summary()->'devices')), 13);
 commit;
 
 -- kilépés: az eszköz elveszti a hozzáférést
