@@ -3,5 +3,6 @@
    A képek négyzetesek, 400×400 képpont, WebP formátumban. */
 window.IDOKAPSZULA_AVATARS = {
   judit: 'judit.webp',
+  matyi: 'matyi.webp',
   stefanie: 'stefanie.webp'
 };
