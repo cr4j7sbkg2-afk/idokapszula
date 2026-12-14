@@ -49,6 +49,8 @@ Mindenki mellett megjelenik egy karakter (fejléc, „Ki van kész”, boríték
 
 A fejléc „InnoXmas” kapcsolója (alapból be, a választást a böngésző megjegyzi): az InnoXmas-látvány (karácsonyi falu háttér, papír-kártyák, cukorka-gombok, saját betűk), hóesés, konfetti a pecsétfeltörésnél, a közös sikerek kihirdetésénél, a levél lepecsételésénél és a nap zárásánál, valamint ajándékként megjelenő borítékok. Csökkentett mozgás beállításnál a hó és a konfetti nem fut. Hang nincs.
 
+InnoXmas módban a kezdőlap (és a belépőoldal) tetején teljes szélességű nyitókép áll: a mézeskalács-falu, benne a tíz kolléga egész alakos karaktere (kattintásra szövegbuborékban megszólalnak; ez csak az adott eszközön látszik, nem kerül az állapotba), az InnoXmas felirat, és nyolc mézeskalács-figura, amely a nap kezdetéig (2026. december 17., 10:00) számol vissza. A kezdőlap alján csapatkép: a tíz kolléga és a két vendég (Peti, Zoli) portréja a karakterük nevével. A karakterek adatai a `people/people.js`-ben, a képek a `people/`, `people/full/`, `people/scene/` és `art/` mappában vannak. A nyitókép és a csapatkép felhasználói szöveget nem tartalmaz, kikapcsolt InnoXmas módban és nyomtatásban nem látszik.
+
 ### Saját lap
 
 A nap után (és a napon, ha a borítékja már teljesen megnyílt) mindenki kinyomtathatja vagy PDF-be mentheti a saját lapját: a neki írt üzeneteket és a saját válaszait. Csak olyan adatból épül, amelyet az illető amúgy is lát.

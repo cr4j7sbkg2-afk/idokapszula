@@ -19,6 +19,32 @@ const NST = i => PRE(i) ? 7 : 2;                                     /* hány l�
 const AVA = window.IDOKAPSZULA_AVATARS || {};
 const av = (p, cls) => { const f = PEOPLE[p] && AVA[pid(p)], ok = typeof f === 'string' && /^[A-Za-z0-9_.-]{1,60}\.(webp|png|jpg|jpeg|svg)$/.test(f);
   return `<span class="av${cls ? ' ' + cls : ''}" data-l="${p % 5 + 1}" data-v="${p % 3}">${ok ? `<img src="people/${f}" alt="" loading="lazy">` : '<svg viewBox="0 0 40 40" aria-hidden="true"><path class="hat" d="M8 18 20 2 32 18Z"/><circle class="pom" cx="20" cy="3.5" r="3"/><circle class="face" cx="20" cy="26" r="11"/><rect class="band" x="7" y="15.5" width="26" height="4.5" rx="2.2"/><circle class="eye" cx="16" cy="25.5" r="1.4"/><circle class="eye" cx="24" cy="25.5" r="1.4"/><path class="smile" d="M15.5 30Q20 34 24.5 30"/></svg>'}</span>`; };
+/* ---- InnoXmas-nyitókép: mézeskalács-falu a csapat karaktereivel, mézeskalács-visszaszámláló, csapatkép.
+   A látvány és a szövegbuborékok az InnoXmas 2026 oldalról származnak. Csak InnoXmas módban látszik (CSS), felhasználói szöveget nem tartalmaz. ---- */
+const CHARS = window.IDOKAPSZULA_CHARS || {}, XGUESTS = Array.isArray(window.IDOKAPSZULA_GUESTS) ? window.IDOKAPSZULA_GUESTS : [];
+const IDOK = k => typeof k === 'string' && /^[a-z0-9_-]{1,30}$/.test(k);
+const DAY0 = Date.parse('2026-12-17T10:00:00+01:00');   /* a nap kezdete */
+const VPOS = {balazs:{x:50,b:34,h:12,tx:50,tb:41,th:7.5,d:.1,a:'bell'}, judit:{x:37,b:31,h:13.5,tx:30,tb:39,th:8,d:.18,a:'sway'}, beni:{x:63,b:30,h:14,tx:70,tb:38,th:8.5,d:.2,a:'walk'}, matyi:{x:44,b:17,h:17,tx:52,tb:29,th:9.5,d:.45,a:'sled'}, boti:{x:25,b:17,h:21,tx:21,tb:27,th:11.5,d:.5,a:'throw'}, stefanie:{x:70,b:18,h:21,tx:66,tb:27,th:11.5,d:.5,a:'chat'}, krisz:{x:79,b:16,h:23,tx:84,tb:26,th:12.5,d:.55,a:'chat2'}, csani:{x:9,b:4,h:36,tx:14,tb:12,th:17,d:.95,a:'pillow'}, norbi:{x:21,b:5,h:34,tx:38,tb:12,th:16.5,d:.9,a:'pillow2'}, petra:{x:88,b:5,h:25,tx:79,tb:13,th:11,d:.9,a:'breathe'}};
+const VSAY = {csani:['Párnacsata! A diótörő sosem hátrál.', 'Ez taktikai visszavonulás volt, nem menekülés.'], norbi:['Ezt a párnát a műhelyben teszteltük. Sajnos.', 'Elf-szabály: aki nevet, az kap még egyet.'], boti:['Világít az orrom, repül a párnám.', 'Szaloncukorért cserébe abbahagyom. Talán.'], petra:['Csss, az őzike most ismerkedik.', 'Ő a legújabb kolléga. Neki még nem kell kitöltenie semmit.'], stefanie:['Ezt a kakaót is beírom a 2027-es tervekbe.', 'A pálcám cukorból van, de a határidő nem.'], krisz:['Hó-hó-hó! A szakáll a sajátom, a kakaó is.', 'Idén mindenki jó volt. Szinte mindenki.'], balazs:['Mindenki a főtérre! Csütörtök 10-kor csengetek!', 'Bimm-bamm! Már csak a kitöltésed hiányzik.'], beni:['Friss mézeskalács, az inas sütötte!', 'Az első hetem, és máris pékmester vagyok.'], judit:['Mennyből az angyal… a többit fejből tudom.', 'Kívánságot fogadok, csak szépen kérd.'], matyi:['Virgács fel, szánkó le! Ki jön velem?', 'Nem vagyok gonosz Krampusz, csak gyors.']};
+let VB = null, vbT = 0, vbN = {};   /* az éppen látszó szövegbuborék: csak ezen az eszközön, nem kerül az állapotba */
+const cdNow = () => { let u = Math.max(0, Math.floor((DAY0 - Date.now()) / 1000)); const d = Math.floor(u / 86400); u %= 86400; const h = Math.floor(u / 3600); u %= 3600; return [d, h, Math.floor(u / 60), u % 60].map(v => String(Math.min(v, 99)).padStart(2, '0')).join(''); };
+const cdText = () => Date.now() < DAY0 ? 'Évzáró és tervezőnap: csütörtök 10:00' : 'Megjött a nap! Együtt nyitjuk ki.';
+const WORDMARK = '<span class="wm-inno">Inno</span><span class="wm-x">X</span><span class="wm-mas">mas</span>';
+const xhero = () => { const c = cdNow(), cols = ['#E0243A', '#1F9A5E', '#F2B23D', '#2F6FD6'];
+  return `<section class="xhero" aria-label="InnoXmas">
+    <picture class="bg"><source media="(max-aspect-ratio: 4/5)" srcset="art/village-tall.webp"><img src="art/village-wide.webp" alt="" fetchpriority="high"></picture><div class="shade"></div><span class="moon" aria-hidden="true"></span>
+    <div class="villagers">${Object.keys(VPOS).filter(k => IDOK(k) && CHARS[k] && PEOPLE.some(q => q.id === k)).map(k => { const v = VPOS[k], nm = (PEOPLE.find(q => q.id === k) || {}).name || '';
+      return `<button type="button" class="villager" data-act="vsay" data-v="${k}" aria-label="${esc(nm)} a faluban" style="--x:${v.x}%;--b:${v.b}%;--h:${v.h};--tx:${v.tx}%;--tb:${v.tb}%;--th:${v.th};z-index:${Math.round(v.d * 10) + 1}"><span class="vanim v-${v.a}"><img src="people/scene/${k}.webp" alt="" draggable="false" decoding="async"></span><span class="vname">${esc(nm)}</span>${VB && VB.k === k ? `<span class="vbubble">${esc(VB.t)}</span>` : ''}</button>`; }).join('')}</div>
+    <p class="wordmark xh-title" aria-label="InnoXmas">${WORDMARK}</p>
+    <div class="countdown"><div class="phase" id="cdPhase">${cdText()}</div>
+      <div class="balls" aria-hidden="true">${[['d', 'nap'], ['h', 'óra'], ['m', 'perc'], ['s', 'mp']].map(([k, l], g) => `<div class="ballgroup"><div class="pair">${[0, 1].map(j => `<span class="gbm" data-k="${g * 2 + j}" style="color:${cols[g]}"><svg viewBox="0 0 100 130"><use href="#gbm"/></svg><b>${c[g * 2 + j]}</b></span>`).join('')}</div><small>${l}</small></div>`).join('')}</div></div>
+  </section>`; };
+setInterval(() => { const g = document.querySelectorAll('.xhero .gbm'); if (!g.length) return; const c = cdNow(), ph = $('#cdPhase'), t = cdText(); if (ph && ph.textContent !== t) ph.textContent = t;
+  g.forEach(el => { const b = el.querySelector('b'), d = c[+el.dataset.k]; if (b && b.textContent !== d) { b.textContent = d; el.classList.remove('hop'); void el.offsetWidth; el.classList.add('hop'); } }); }, 1000);
+const xteam = () => { const cards = PEOPLE.filter(q => IDOK(q.id) && CHARS[q.id]).map(q => ({id:q.id, name:q.name, char:CHARS[q.id]})).concat(XGUESTS.filter(g => g && IDOK(g.id) && typeof g.name === 'string' && typeof g.char === 'string'));
+  return cards.length ? `<section class="xteam" aria-label="Az Innováció karácsonyi csapata"><p class="wordmark" aria-hidden="true">${WORDMARK}</p><p class="xt-sub">Az Innováció karácsonyi csapata, 2026</p>
+    <div class="xt-grid">${cards.map(c => `<figure><img src="people/full/${c.id}.webp" alt="" loading="lazy" width="640" height="640"><figcaption><b>${esc(c.name)}</b><span>${esc(String(c.char))}</span></figcaption></figure>`).join('')}</div></section>` : ''; };
+
 /* példák a kitöltés mezőibe */
 const WPH = ['pl. saját AI-ügynök a heti riporthoz', 'pl. egy MVP végigvitele az ötlettől a pilotig', 'pl. játékoskutatás a 18–25 évesek körében', 'pl. negyedéves CoLab Műhely a szakterületekkel', 'pl. KPI-szótár és élő dashboard'];
 const VPH = ['pl. Ha egy témát az elejétől a végéig én vittem.', 'pl. Ha a szakterületek maguktól keresnek meg minket az ötleteikkel.', 'pl. Ha természetes lesz, hogy egy új ötletet hetek alatt kipróbálunk.'];
@@ -215,7 +241,7 @@ function myYear() {
 R.kezdolap = () => {
   const txt = {kitoltes:'A kitöltés nyitva van. Mindenki csak a saját válaszait látja, a házigazda is.', lezarva:'A kitöltés lezárult. A tartalom a napon, pecsétenként nyílik meg.', nap:'Ma van a nap. A házigazda blokkonként töri fel a pecséteket.', utana:'A nap véget ért. Minden pecsét nyitva, a levelek 2027 decemberéig zárva maradnak.'}[S.phase];
   const n = doneCount(S.me), nst = NST(S.me), a = AGENDA[S.block], nextSeal = SEALS.find(s => !sealOpen(s.id));
-  return head('Előre megírjuk. <em>Együtt nyitjuk ki.</em>', txt).replace('class="vh"', 'class="vh home"') +
+  return xhero() + head('Előre megírjuk. <em>Együtt nyitjuk ki.</em>', txt).replace('class="vh"', 'class="vh home"') +
     (S.phase === 'kitoltes' ? `<ol class="how"><li data-l="1"><b>Kitöltöd egyedül</b><span>Hét kérdés, kb. 45–60 perc. Senki nem látja, amit írsz.</span></li><li data-l="3"><b>Lezárjuk</b><span>A nap előtti estén a kitöltés lezárul, a válaszok pecsét alá kerülnek.</span></li><li data-l="5"><b>Együtt nyitjuk ki</b><span>A napon a házigazda blokkonként töri fel a hét pecsétet.</span></li></ol>` : '') +
     (S.phase === 'nap' ? `<div class="now"><h2 class="eyebrow">Most zajlik · ${a.t}</h2><div class="big">${esc(a.n)}</div><div class="row">${a.seals.filter(sealOpen).map(i => `<a class="btn primary" href="#${SEALS[i-1].view}">${esc(SEALS[i-1].name)} megnyitása</a>`).join('')}${a.go ? `<a class="btn primary" href="#${a.go}">Megnyitás</a>` : ''}${nextSeal ? `<span style="opacity:.8;font-size:.9rem">Következő pecsét: ${nextSeal.id}. ${esc(nextSeal.name)} · ${nextSeal.t}</span>` : ''}</div></div>` : '') +
     myYear() +
@@ -228,7 +254,7 @@ R.kezdolap = () => {
     ${S.phase === 'utana' && FILLS(S.me) ? `<div class="frame"><div class="row sp"><div><h2 class="eyebrow">A te lapod emlékbe</h2><p class="mut" style="margin-top:6px;max-width:60ch">A neked írt üzenetek és a saját válaszaid egy nyomtatható lapon. Csak te látod; a nyomtatási ablakban PDF-be is mentheted.</p></div><button class="btn primary" data-act="print" data-v="mine">Saját lap nyomtatása</button></div></div>` : ''}
     ${drawBox(false)}
     <div class="frame"><div class="bar"><h2 class="eyebrow">Hét pecsét a menetrend sorrendjében</h2><span class="chip line">${SEALS.filter(s => sealOpen(s.id)).length} / 7 nyitva</span></div>
-      <div class="path">${SEALS.map(s => `<a href="#${s.view}" class="${sealOpen(s.id) ? 'on' : 'plan'}"><b>${s.id}. ${esc(s.name)}</b><small>${sealOpen(s.id) ? 'nyitva' : 'zárva · ' + s.t}</small></a>`).join('')}</div></div>`;
+      <div class="path">${SEALS.map(s => `<a href="#${s.view}" class="${sealOpen(s.id) ? 'on' : 'plan'}"><b>${s.id}. ${esc(s.name)}</b><small>${sealOpen(s.id) ? 'nyitva' : 'zárva · ' + s.t}</small></a>`).join('')}</div></div>` + xteam();
 };
 
 /* az új kolléga rövid lapja: öt téma, amivel foglalkozna, és két mondat magáról */
@@ -673,7 +699,7 @@ function opened(n) {
 /* ---- indulás, belépés ---- */
 function joinScreen(err) {
   $('#nav').innerHTML = ''; $('#who').innerHTML = ''; $('#proto').innerHTML = '';
-  $('#app').innerHTML = head('Előre megírjuk. <em>Együtt nyitjuk ki.</em>', 'Ide a személyes belépőlinkeddel jutsz be, amelyet a meghívóban kaptál.').replace('class="vh"', 'class="vh home"') +
+  $('#app').innerHTML = xhero() + head('Előre megírjuk. <em>Együtt nyitjuk ki.</em>', 'Ide a személyes belépőlinkeddel jutsz be, amelyet a meghívóban kaptál.').replace('class="vh"', 'class="vh home"') +
     `<div class="frame" style="max-width:560px"><h2 class="eyebrow">Belépés</h2>${err ? `<p class="note" role="alert" style="margin-top:10px"><b>Ez a kód nem érvényes.</b> Másold be újra a meghívóból, vagy kérj új linket a házigazdától.</p>` : ''}
       <form data-form="join" class="col" style="margin-top:12px"><label class="f">Belépőkód<input type="text" id="code" autocomplete="off" spellcheck="false" placeholder="A link #join= utáni része"></label><div><button class="btn primary">Belépek</button></div></form>
       <p class="mut" style="margin-top:12px">A kód a nevedhez tartozik: ne add tovább. Ha másik eszközön is megnyitnád, ugyanazt a linket használd.</p></div>`;
@@ -726,6 +752,7 @@ const A = {
   export: () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify({keszult:new Date().toISOString(), osszefoglalo:summaryText(), adatok:Object.values(toDocs(S)).filter(d => d.kind !== 'letter')}, null, 2)], {type:'application/json'})); a.download = 'idokapszula-2026.json'; a.click(); toast('A fájl a letöltések között van'); },
   stage: () => { S.ui.stage = !S.ui.stage; },
   xmas: () => { FX.set(!FX.on); if (FX.on) FX.burst(60); },
+  vsay: d => { const l = VSAY[d.v]; if (!l) return; vbN[d.v] = (vbN[d.v] || 0) + 1; VB = {k:d.v, t:l[(vbN[d.v] - 1) % l.length]}; clearTimeout(vbT); vbT = setTimeout(() => { VB = null; document.querySelectorAll('.vbubble').forEach(x => x.remove()); }, 3600); },
   leave: () => ask('Kilépsz ezen az eszközön? A válaszaid megmaradnak; visszalépni a személyes linkeddel tudsz.', 'Kilépek', () => { Promise.resolve(BE.leave && BE.leave()).catch(() => {}).then(() => { location.hash = ''; location.reload(); }); }),
   reset: () => ask('Minden beírt adat elvész, és visszaállnak a mintaadatok. Biztos?', 'Visszaállítom', () => { BE.reset(); location.hash = '#kezdolap'; refresh(true); toast('Mintaadatok visszaállítva'); }),
   step: d => { S.step = Math.max(1, Math.min(7, +d.v)); }, block: d => { S.block = Math.max(0, Math.min(AGENDA.length-1, +d.v)); },
