@@ -129,7 +129,20 @@ with sync_playwright() as pw:
     ok('InnoXmas: a szereplő kattintásra megszólal, másodszorra mást mond', len(b1) > 5 and len(b2) > 5 and b1 != b2 and cs.locator('.vbubble').count() == 1)
     ok('InnoXmas: a csapatképen a tíz kolléga és a két vendég szerepel', vis('.xteam') and cs.locator('.xt-grid figure').count() == 12 and 'Szánhajtó kapitány' in txt(cs) and 'Karácsonyi postás' in txt(cs))
     ok('InnoXmas: nincs vízszintes görgetés a teljes szélességű nyitóképpel', cs.evaluate("document.documentElement.scrollWidth <= document.documentElement.clientWidth"))
-    cs.click('#xmasbtn'); cs.wait_for_timeout(200); ok('InnoXmas kikapcsolva: a nyitókép és a csapatkép eltűnik', not vis('.xhero') and not vis('.xteam')); cs.click('#xmasbtn'); cs.wait_for_timeout(200)
+    # --- adventi ház és karácsonyfa ---
+    kesz = cs.evaluate("[...document.querySelectorAll('#app .frame .chip')].filter(c => / · kész$/.test(c.textContent.trim())).length")
+    ok('adventi ház: annyi ablak van nyitva, ahányan készen vannak, a többi csukva', vis('.xcal') and kesz >= 1 and cs.locator('.xhouse .flap.open').count() == kesz and cs.locator('.xhouse .flap').count() == 10 and cs.locator('.xhouse .flap.open .inner img').count() == kesz and cs.locator('.xhouse .flap.closed .inner img').count() == 0)
+    ok('adventi ház: mind a tíz névtábla kint van', cs.locator('.xhouse .plaque').count() == 10 and cs.locator('.xhouse .plaque.open').count() == kesz)
+    ok('karácsonyfa: tíz dísz, tíz szaloncukor, 28 égő', vis('.xtree') and cs.locator('.tree-stage .orn').count() == 10 and cs.locator('.tree-stage .szc').count() == 10 and cs.locator('.tree-stage .bulb').count() == 28 and 0 < cs.locator('.tree-stage .bulb.on').count() <= 28)
+    cs.click('.tree-stage .szc >> nth=0', force=True); cs.wait_for_timeout(200)
+    ok('karácsonyfa: a kibontott szaloncukor üzenetet ad, és eltűnik a fáról', len(cs.inner_text('.xfort').strip()) > 12 and cs.locator('.tree-stage .szc').count() == 9 and '9 szaloncukor maradt' in txt(cs))
+    cs.click('[data-act="treereset"]'); cs.wait_for_timeout(200); ok('karácsonyfa: alaphelyzetbe állítható', cs.locator('.tree-stage .szc').count() == 10 and cs.inner_text('.xfort').strip() == '')
+    cs.bring_to_front(); cs.evaluate("document.querySelectorAll('.tree-stage .orn')[3].scrollIntoView({block: 'center', behavior: 'instant'})"); cs.wait_for_timeout(400); bb = cs.locator('.tree-stage .orn >> nth=3').bounding_box(); cs.mouse.move(bb['x'] + bb['width'] / 2, bb['y'] + bb['height'] / 2); cs.mouse.down(); cs.mouse.up()
+    import re as _re; _amp = 0.0
+    for _ in range(6):
+        cs.wait_for_timeout(45); _m = _re.search(r'rotate\((-?[0-9.]+)deg\)', cs.evaluate("document.querySelectorAll('.tree-stage .orn')[3].style.transform") or ''); _amp = max(_amp, abs(float(_m.group(1))) if _m else 0.0)
+    ok('karácsonyfa: a meglökött dísz kileng', _amp > 2)
+    cs.click('#xmasbtn'); cs.wait_for_timeout(200); ok('InnoXmas kikapcsolva: a nyitókép, a ház, a fa és a csapatkép eltűnik', not vis('.xhero') and not vis('.xteam') and not vis('.xduo')); cs.click('#xmasbtn'); cs.wait_for_timeout(200)
     vg = page('Vendég'); ok('Vendég: a kezdőlap elmagyarázza a közös belépőt', 'Vendégként csatlakozol' in txt(vg)); go(vg, 'kitoltes'); ok('Vendég: nincs kitöltése', 'Találkozunk a napon' in txt(vg))
     dr = host.evaluate("['trio','pair','tab','red'].map(k => makeDraw(k).flat())")
     ok('a vendég nem kerül sorsolásba', all('vendeg' not in d for d in dr) and len(dr[0]) == 10 and len(dr[1]) == 10)
