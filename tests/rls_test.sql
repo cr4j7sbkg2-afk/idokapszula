@@ -268,6 +268,55 @@ select t_as('stefanie');
 select t_eq('eszközszámot a házigazda lát', (select count(*) from jsonb_object_keys(summary()->'devices')), 13);
 commit;
 
+-- ===== Nem kötelező extrák: kívánság a fára (bárki), üzenet a csapatnak (vendég) =====
+create or replace function t_state(patch jsonb) returns void language sql security definer set search_path = public as
+$$ insert into docs (kind, owner, key, data) values ('state', '-', 'main', patch)
+   on conflict (kind, owner, key) do update set data = docs.data || excluded.data $$;
+grant execute on function t_state(jsonb) to authenticated;
+begin;
+set local role authenticated;
+select t_state('{"phase":"kitoltes","wishShown":false,"leadShown":false}');
+select t_as('csani');
+insert into docs (kind, owner, key, data) values ('wish', 'csani', 'w', '{"text":"Legyen több közös ebéd."}');
+select t_eq('kívánság: a sajátját bárki megírhatja a kitöltés alatt', (select count(*) from docs where kind = 'wish'), 1);
+select t_fails('kívánság: más nevében nem írható', $q$insert into docs (kind, owner, key, data) values ('wish', 'balazs', 'w', '{"text":"x"}')$q$);
+select t_fails('kívánság: csak az egy kijelölt kulcsra írható', $q$insert into docs (kind, owner, key, data) values ('wish', 'csani', 'masik', '{"text":"x"}')$q$);
+select t_fails('vendégüzenet: nem vendég nem írhat', $q$insert into docs (kind, owner, key, data) values ('lead', 'csani', 'm', '{"text":"x"}')$q$);
+select t_eq('vendégüzenet: a nem vendég összesítője nem árulja el, van-e', (select count(*) from (select summary()->'leads' v) x where jsonb_typeof(v) = 'number'), 0);
+select t_as('zoli');
+insert into docs (kind, owner, key, data) values ('wish', 'zoli', 'w', '{"text":"Bátor évet kívánok."}');
+insert into docs (kind, owner, key, data) values ('lead', 'zoli', 'm', '{"text":"Köszönöm az idei munkátokat."}');
+select t_eq('vendég: kívánságot és üzenetet is írhat, a sajátját látja', (select count(*) from docs where kind in ('wish', 'lead')), 2);
+select t_fails('vendég: a kitöltés ettől még nem írható', $q$insert into docs (kind, owner, key, data) values ('fill', 'zoli', '1', '{}')$q$);
+select t_as('peti');
+select t_eq('a másik vendég nem látja a társa üzenetét és kívánságát', (select count(*) from docs where kind in ('wish', 'lead')), 0);
+select t_as('stefanie');
+select t_eq('megnyitás előtt a házigazda sem lát kívánságot és vendégüzenetet', (select count(*) from docs where kind in ('wish', 'lead')), 0);
+select t_eq('összesítő: a kívánságok száma mindenkinek látszik', (summary()->>'wishes')::bigint, 2);
+select t_eq('összesítő: a házigazda látja, hány vendégüzenet vár', (summary()->>'leads')::bigint, 1);
+select t_as('balazs');
+select t_eq('összesítő: a kívánságok száma a kollégának is látszik', (summary()->>'wishes')::bigint, 2);
+-- a napon a házigazda megnyitja a vendégek borítékját
+select t_state('{"phase":"nap","leadShown":true}');
+select t_eq('megnyitás után a vendégüzenetet mindenki látja', (select count(*) from docs where kind = 'lead'), 1);
+select t_eq('a kívánságok ettől még rejtve maradnak', (select count(*) from docs where kind = 'wish'), 0);
+select t_as('zoli');
+select t_fails('megnyitás után a vendégüzenet nem módosítható', $q$update docs set data = '{"text":"más"}' where kind = 'lead' and owner = 'zoli'$q$);
+update docs set data = '{"text":"Bátor és vidám évet kívánok."}' where kind = 'wish' and owner = 'zoli';
+select t_eq('a kívánság a felolvasásig átírható', (select count(*) from docs where kind = 'wish' and data->>'text' like '%vidám%'), 1);
+-- a zárásnál a házigazda megnyitja a kívánságokat
+select t_state('{"wishShown":true}');
+select t_as('csani');
+select t_eq('felolvasáskor mindenki lát minden kívánságot', (select count(*) from docs where kind = 'wish'), 2);
+select t_fails('felolvasás után a kívánság nem módosítható', $q$update docs set data = '{"text":"más"}' where kind = 'wish' and owner = 'csani'$q$);
+select t_fails('kívánság és vendégüzenet nem törölhető', $q$delete from docs where kind in ('wish', 'lead')$q$);
+-- a nap után jelzők nélkül is olvasható, de nem írható
+select t_state('{"phase":"utana","wishShown":false,"leadShown":false}');
+select t_eq('a nap után a kívánságok és a vendégüzenet olvashatók', (select count(*) from docs where kind in ('wish', 'lead')), 3);
+select t_fails('a nap után új kívánság nem írható', $q$insert into docs (kind, owner, key, data) values ('wish', 'balazs', 'w', '{"text":"késő"}')$q$);
+select t_eq('a régi sorok érintetlenek: a kitöltések megvannak', (select (count(*) > 0)::int from docs where kind = 'fill'), 1);
+commit;
+
 -- kilépés: az eszköz elveszti a hozzáférést
 begin;
 set local role authenticated;

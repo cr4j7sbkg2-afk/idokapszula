@@ -92,6 +92,10 @@ $$ select me() is not null and case k
      when 'vote'   then o = me() or st()->>'vote' = 'closed' or phase() = 'utana'
      when 'claim'  then o = me() or coalesce((st()->>'marketShown')::boolean, false) or phase() = 'utana'
      when 'letter' then o = me()
+     -- kívánság a fára: a zárásig mindenki csak a sajátját látja, a házigazda is; a felolvasáskor (vagy a nap után) mindenki
+     when 'wish'   then o = me() or coalesce((st()->>'wishShown')::boolean, false) or phase() = 'utana'
+     -- vendég üzenete a csapatnak: amíg a házigazda meg nem nyitja a borítékot, csak a szerzője látja
+     when 'lead'   then o = me() or coalesce((st()->>'leadShown')::boolean, false) or phase() = 'utana'
      when 'mark'   then true
      when 'cvote'  then true
      when 'word'   then true
@@ -113,6 +117,10 @@ $$ select me() is not null and case k
      when 'cvote'  then o = me() and phase() = 'nap'
      when 'word'   then o = me() and phase() = 'nap'
      when 'letter' then o = me() and phase() = 'nap'
+     -- nem kötelező extrák: bárki írhat kívánságot, vendég írhat üzenetet; a megnyitás után és a nap után már nem módosíthatók
+     when 'wish'   then o = me() and ky = 'w' and phase() <> 'utana' and not coalesce((st()->>'wishShown')::boolean, false)
+     when 'lead'   then o = me() and ky = 'm' and phase() <> 'utana' and not coalesce((st()->>'leadShown')::boolean, false)
+                     and coalesce((select p.is_guest from people p where p.id = me()), false)
      when 'card'   then o = '-' and phase() = 'nap'
      when 'obj'    then o = '-' and phase() = 'nap'
      when 'fcard'  then o = '-' and phase() = 'nap'
@@ -199,6 +207,9 @@ $$ select case when me() is null then null else jsonb_build_object(
                 and not p.is_guest and (d.data->>'lead' is not null or p.is_host or not p.has_prefill)),
      'letters', (select count(*) from docs d join people p on p.id = d.owner where d.kind = 'letter' and not p.is_guest and coalesce((d.data->>'sealed')::boolean, false)),
      'tips', (select coalesce(jsonb_object_agg(key, n), '{}'::jsonb) from (select key, count(*) n from docs where kind = 'tip' group by key) t),
+     -- hány kívánság lóg a fán (tartalom nélkül, mindenkinek); hány vendégüzenet vár borítékban (csak a házigazdának, hogy tudja, van-e mit megnyitni)
+     'wishes', (select count(*) from docs d where d.kind = 'wish' and btrim(coalesce(d.data->>'text', '')) <> ''),
+     'leads', case when is_host() then (select count(*) from docs d where d.kind = 'lead' and btrim(coalesce(d.data->>'text', '')) <> '') else null end,
      -- hány eszközről lépett be egy-egy ember: csak a házigazda látja (kiszivárgott link észrevételéhez)
      'devices', case when is_host() then (select coalesce(jsonb_object_agg(person, n), '{}'::jsonb) from (select person, count(*) n from logins group by person) l) else null end
    ) end $$;

@@ -55,6 +55,24 @@ const xteam = () => { const cards = PEOPLE.filter(q => IDOK(q.id) && CHARS[q.id]
 
 let dhT = 0, dhWas = null;
 const doneHint = now => { if (dhWas === false && now && !celebDone()) { clearTimeout(dhT); dhT = setTimeout(() => { if (S && isDone(S.me) && !celebDone() && view().id === 'kitoltes') { FX.burst(60); toast('Megvan mind! A kezdőlapon kinyílt az ablakod.'); } }, 2500); } if (!now) clearTimeout(dhT); dhWas = now; };
+/* ---- nem kötelező extrák: kívánság a fára (bárki), üzenet a csapatnak (vendég). Külön sorok az adatbázisban; a kitöltés „kész” állapotába nem számítanak bele. ---- */
+const XON = () => SUM && typeof SUM.wishes === 'number';   /* az adatbázis ismeri-e már az új sorfajtákat; amíg nem, a felület sem mutatja őket */
+const xextra = () => { if (!XON()) return ''; const open = S.wishShown || S.phase === 'utana', can = !open, mine = S.xwish[S.me] || '', all = P.map((_, p) => p).filter(p => (S.xwish[p] || '').trim());
+  const wish = `<div class="frame xwishf" id="kivansag"><div class="bar"><h2 class="eyebrow">Kívánság a fára · nem kötelező</h2><span class="chip line">${SUM.wishes || 0} kívánság lóg a fán</span></div>
+      ${open ? (all.length ? `<p class="note">A kívánságaink 2027-re:</p><div class="xwlist">${all.map(p => `<div class="xw"><span class="chip">${av(p, 's')}${esc(P[p])}</span><p>${esc(S.xwish[p])}</p></div>`).join('')}</div>` : '<p class="mut">Idén senki nem akasztott kívánságot a fára.</p>')
+        : `<label class="lbl" for="xwish">Mit kívánsz a csapatnak 2027-re? Egy mondat elég. A zárásig csak te látod, ott együtt olvassuk fel, név szerint.</label>
+           <div class="xwrow"><input id="xwish" type="text" maxlength="200" autocomplete="off" placeholder="Azt kívánom, hogy 2027-ben…" value="${esc(mine)}"${dis(can)}><small class="mut" id="xwishc">${mine.length} / 200</small></div>
+           <p class="fine" style="margin-top:8px">Automatikusan mentjük. Ha üresen hagyod, semmi nem történik.</p>
+           ${ME.is_host && S.phase === 'nap' ? `<div class="row" style="margin-top:12px"><button class="btn primary" type="button" data-act="wish-show"${dis((SUM.wishes || 0) > 0)}>Kívánságok felolvasása</button><span class="mut">Csak te látod ezt a gombot. Előtte te sem látod mások kívánságát.</span></div>` : ''}`}</div>`;
+  const lm = S.xlead[S.me] || '', lopen = S.leadShown || S.phase === 'utana';
+  const lead = GUEST(S.me) && !lopen ? `<div class="frame xleadf" id="uzenet"><div class="bar"><h2 class="eyebrow">Üzenet a csapatnak · nem kötelező</h2><span class="chip line">csak te látod</span></div>
+      <label class="lbl" for="xlead">Ha szeretnél, írj pár mondatot a csapatnak. A Köszönetkör végén külön borítékként nyílik ki. Ha üresen hagyod, nem lesz boríték, és senki nem veszi észre.</label>
+      <textarea id="xlead" maxlength="800" style="min-height:120px" placeholder="Kedves csapat! …"${dis(true)}>${esc(lm)}</textarea><small class="mut" id="xleadc">${lm.length} / 800</small></div>` : '';
+  return lead + wish; };
+/* a vendégek borítékja a Köszönetfal végén: csak akkor látszik bármi, ha van üzenet (a házigazdának a megnyitás előtt csak a darabszám) */
+const leadBox = () => { if (!XON()) return ''; const open = S.leadShown || S.phase === 'utana', msgs = P.map((_, p) => p).filter(p => GUEST(p) && (S.xlead[p] || '').trim());
+  if (open) return msgs.length ? `<div class="frame xleadbox"><div class="bar"><h2 class="eyebrow">Boríték a vendégeinktől</h2></div><div class="xwlist">${msgs.map(p => `<div class="xw big"><span class="chip">${av(p, 's')}${esc(P[p])}</span><p>${esc(S.xlead[p])}</p></div>`).join('')}</div></div>` : '';
+  return ME.is_host && S.phase === 'nap' && sealOpen(4) && (SUM.leads || 0) > 0 ? `<div class="frame xleadbox"><div class="bar"><h2 class="eyebrow">Még egy boríték</h2><span class="chip line">${SUM.leads} üzenet a vendégeinktől</span></div><p class="note">A köszönetkör végén nyisd meg: a vendégek üzenete a csapatnak. Addig te sem látod a tartalmát.</p><div class="row" style="margin-top:12px"><button class="btn primary" type="button" data-act="lead-show">Megnyitom a vendégek borítékját</button></div></div>` : ''; };
 /* ---- adventi ház: akinek kész a kitöltése, annak kinyílik az ablaka, és megjelenik benne a karaktere. Csak a kész/nem kész állapotból rajzol, amit a kezdőlap amúgy is mutat. ---- */
 const CALPOS = {judit:[20.5,27,8.5,17], stefanie:[45.8,27,8.6,14.5], matyi:[70.6,27.5,10,15.5], csani:[20.5,46,8.5,17], norbi:[45.5,47,9,13.5], krisz:[71,47.5,9,17], petra:[15.2,74,19,15], boti:[72,73,8.5,10.5], beni:[45.5,12.5,8.5,7.5], balazs:[44.6,71,11.6,18.5]};
 const calAt = {}; let calInit = false;
@@ -133,6 +151,7 @@ const xtree = () => { const fl = PEOPLE.map((_, i) => i).filter(FILLS); if (!fl.
     </div>
     <p class="xfort" role="status">${xMsg ? `<span aria-hidden="true">${xMsg.i}</span> ${xMsg.b ? `<b>${esc(xMsg.b)}:</b> ` : ''}${esc(xMsg.t)}` : ''}</p>
     <p class="xp-note">Az égősor a csapat haladását mutatja: a ${nb} égő a csapat összes kitöltési lépését jelképezi, most <b>${lit} világít</b> (${got} / ${tot} lépés kész). ${mine ? 'A gyertyák égnek, mert neked már nincs teendőd.' : TR.lit ? 'A gyertyákat most te gyújtottad meg; maguktól akkor égnek, ha a kitöltésed kész.' : 'A gyertyák akkor gyulladnak meg, ha a kitöltésed kész, vagy ha meglököd az asztalon álló gyertyát.'}</p>
+    ${XON() ? `<p class="xp-note"><span aria-hidden="true">🏷️</span> <b>${SUM.wishes || 0} kívánság</b> lóg a fán 2027-re. ${S.wishShown || S.phase === 'utana' ? 'Lejjebb el is olvashatod őket.' : 'A zárásnál olvassuk fel őket.'}</p>` : ''}
     <div class="xp-tools"><button class="btn small" type="button" data-act="who" aria-pressed="${TR.who ? 'true' : 'false'}">Ki hozza az ajándékot? <b>${TR.who ? 'a Télapó' : 'a Jézuska'}</b></button><button class="btn small" type="button" data-act="sound" aria-pressed="${SND.on ? 'true' : 'false'}" title="Csengők és zörejek a fához és a faluhoz"><span aria-hidden="true">🔔</span> Hangok: ${SND.on ? 'be' : 'ki'}</button>
       ${left < SZCPOS.length ? `<span class="chip line">${left} szaloncukor maradt</span>` : ''}<button class="btn small" type="button" data-act="treereset">A fa alaphelyzetbe</button></div>
     <p class="xp-fine">${ev.length ? `Bújós manó: ${ev.length} napon megtalálva.` : 'Valahol a fa körül bújik egy manó. Minden nap máshol.'} Amit a fával csinálsz, csak nálad látszik.</p></section>`; };
@@ -373,7 +392,7 @@ R.kezdolap = () => {
   return xhero() + head('Előre megírjuk. <em>Együtt nyitjuk ki.</em>', txt).replace('class="vh"', 'class="vh home"') +
     (S.phase === 'kitoltes' ? `<ol class="how"><li data-l="1"><b>Kitöltöd egyedül</b><span>Hét kérdés, kb. 45–60 perc. Senki nem látja, amit írsz.</span></li><li data-l="3"><b>Lezárjuk</b><span>A nap előtti estén a kitöltés lezárul, a válaszok pecsét alá kerülnek.</span></li><li data-l="5"><b>Együtt nyitjuk ki</b><span>A napon a házigazda blokkonként töri fel a hét pecsétet.</span></li></ol>` : '') +
     (S.phase === 'nap' ? `<div class="now"><h2 class="eyebrow">Most zajlik · ${a.t}</h2><div class="big">${esc(a.n)}</div><div class="row">${a.seals.filter(sealOpen).map(i => `<a class="btn primary" href="#${SEALS[i-1].view}">${esc(SEALS[i-1].name)} megnyitása</a>`).join('')}${a.go ? `<a class="btn primary" href="#${a.go}">Megnyitás</a>` : ''}${nextSeal ? `<span style="opacity:.8;font-size:.9rem">Következő pecsét: ${nextSeal.id}. ${esc(nextSeal.name)} · ${nextSeal.t}</span>` : ''}</div></div>` : '') +
-    myYear() + xduo() +
+    myYear() + xduo() + xextra() +
     `<div class="cols" style="--n:2">
       ${!FILLS(S.me) ? `<div class="frame"><h2 class="eyebrow">Szia, ${esc(P[S.me])}!</h2><p style="color:var(--fg-2);max-width:48ch;margin-top:8px">${GUEST(S.me) ? 'Vendégként csatlakozol, előzetes kitöltés nélkül.' + (pid(S.me) === 'vendeg' ? ' Ezt a belépőt a többi vendéggel közösen használod, ezért a jelöléseitek és szavazataitok egy résztvevőként számítanak.' : '') : 'Neked nincs előzetes kitöltésed.'} A napon mindenben részt veszel: olvasol, jelölsz, tippelsz, asztalnál dolgozol, zsetont teszel le, és levelet írsz.</p></div>` : `<div class="frame"><div class="bar"><h2 class="eyebrow">A te kitöltésed, ${esc(P[S.me])}</h2><span class="chip ${n === nst ? 'good' : 'warn'}">${n} / ${nst} lépés</span></div>
         <div class="row sp"><p style="color:var(--fg-2);max-width:44ch">${canFill() ? (n === nst ? 'Kinyílt az ablakod. A lezárásig még bármit átírhatsz.' : MINI(S.me) ? 'Neked csak két rövid kérdés jut, kb. 10 perc. Menthetsz és visszatérhetsz.' : 'Kb. 45–60 perc. Menthetsz és visszatérhetsz, a lezárásig bármit átírhatsz.') : 'A kitöltés lezárult, a válaszaid megtekinthetők.'}</p><a class="btn primary" href="#kitoltes">${canFill() ? (n === nst ? 'Átnézem a válaszaim' : n ? 'Folytatom a kitöltést' : 'Elkezdem') : 'Megnézem'}</a></div></div>`}
@@ -554,6 +573,7 @@ R.koszonetfal = () => {
       (n > 1 ? `<h2 class="eyebrow">Korábbi üzenetek</h2><div class="cols" style="--n:2">${small(msgs.slice(0, n-1).reverse())}</div>` : '')));
 };
 
+{ const k0 = R.koszonetfal; R.koszonetfal = () => k0() + leadBox(); }
 R.cimlap = () => {
   const lv = ['Én','A csapat','A cég'];
   return head('2027 decembere: <em>elégedettek vagyunk</em>', 'Mikor lennénk elégedettek jövő év végén? Mindenki felolvassa a sajátját.') +
@@ -673,7 +693,9 @@ const CLEAN = {
   obj: d => ({text:cT(d.text, 600), role:cN(d.role, 0, ROLES.length - 1, 0), fate:FATES.some(f => f[0] === d.fate) ? d.fate : null, ts:cTs(d.ts)}),
   claim: d => ({lead:cN(d.lead, 0, POINTS.length - 1, null), pair:cN(d.pair, 0, POINTS.length - 1, null), fan:cN(d.fan, 0, POINTS.length - 1, null)}),
   fcard: d => ({how:cT(d.how), first:cT(d.first), sign:cT(d.sign), need:cT(d.need), not:cT(d.not)}),
-  letter: d => ({text:cT(d.text, 20000), sealed:!!d.sealed})
+  letter: d => ({text:cT(d.text, 20000), sealed:!!d.sealed}),
+  wish: (d, key) => key === 'w' ? {text:cT(d.text, 200)} : null,     /* nem kötelező: kívánság a csapat fájára */
+  lead: (d, key) => key === 'm' ? {text:cT(d.text, 800)} : null      /* nem kötelező: vendég üzenete a csapatnak */
 };
 /* a közös állapotot csak a házigazda írhatja; ettől még ne tudjon egy hibás vagy rosszindulatú állapot kódot futtatni vagy összeomlást okozni */
 function cleanState(d) {
@@ -682,7 +704,7 @@ function cleanState(d) {
   const rows = (l, n) => cA(l, n).map(cO).map(x => ({text:cT(x.text, 600), who:cT(x.who, 120)}));
   DRAWS.forEach(x => { const g2 = cA(dr[x.k], 10).map(m => cA(m, 10).map(cP).filter(Boolean)).filter(m => m.length); if (g2.length) draw[x.k] = g2; });
   return {phase:['kitoltes', 'lezarva', 'nap', 'utana'].includes(d.phase) ? d.phase : 'kitoltes', block:cN(d.block, 0, AGENDA.length - 1, 0), vote:['merge', 'vote', 'closed'].includes(d.vote) ? d.vote : 'merge',
-    marketShown:!!d.marketShown, three:cT(d.three, 600), seals:SEALS.map((_, i) => { const x = cO(cA(d.seals, 7)[i]); return {open:!!x.open, at:cTs(x.at) || null}; }),
+    marketShown:!!d.marketShown, wishShown:!!d.wishShown, leadShown:!!d.leadShown, three:cT(d.three, 600), seals:SEALS.map((_, i) => { const x = cO(cA(d.seals, 7)[i]); return {open:!!x.open, at:cTs(x.at) || null}; }),
     reopen:byP(d.reopen, v => v ? true : null), env:byP(d.env, v => cN(v, 0, 20, null)), envSel:cP(d.envSel), guess:{i:cN(g.i, 0, 500, 0), shown:flags(g.shown)},
     merged:cMap(d.merged, 60, cId), hi:flags(d.hi), wishFocus:cMap(d.wishFocus, 200, v => cN(v, 0, 5, null)),
     sheet:{req:rows(sh.req, 5), com:rows(sh.com, 5), dec:rows(sh.dec, 3), first90:cT(sh.first90, 1000), owners:cT(sh.owners, 300)},
@@ -735,6 +757,7 @@ function build(docs, prev) {
     envSel:st.phase === 'nap' && !host ? (st.envSel == null ? null : ix(st.envSel)) : prev ? prev.envSel : (st.phase === 'utana' && FILLS(me) ? me : null),
     tables, objs, sheet:Object.assign({req:[], com:[], dec:[], first90:'', owners:''}, st.sheet),
     claims:P.map((_, p) => Object.assign({lead:null, pair:null, fan:null}, one('claim', pid(p), 'main'))), marketShown:!!st.marketShown,
+    xwish:P.map((_, p) => (one('wish', pid(p), 'w') || {}).text || ''), xlead:P.map((_, p) => (one('lead', pid(p), 'm') || {}).text || ''), wishShown:!!st.wishShown, leadShown:!!st.leadShown,
     fcards:POINTS.map((_, i) => Object.assign({how:'', first:'', sign:'', need:'', not:''}, one('fcard', '-', String(i)))),
     letters:P.map((_, p) => Object.assign({text:'', sealed:false}, p === me ? one('letter', ME.id, 'main') : null)),
     parking:st.parking || [], todo:st.todo || [], timer:st.timer || null, draw:st.draw || {},
@@ -769,12 +792,15 @@ function toDocs(s) {
   cards.forEach(c => put('card', '-', c.id, {t:c.t, text:c.text, by:c.by == null ? null : pid(c.by), star:c.star, ts:c.ts || 0}));
   s.objs.forEach(o => put('obj', '-', o.id, {text:o.text, role:o.role, fate:o.fate, ts:o.ts || 0}));
   s.fcards.forEach((f, i) => put('fcard', '-', String(i), f));
+  /* a nem kötelező extrák: csak ott kerülnek a saját sorok közé, ahol az adatbázis már ismeri őket (XON). Megnyitás után is itt maradnak változatlanul:
+     ha kimaradnának, a mentés törlésnek venné a hiányukat. Üres szövegű sort nem hozunk létre, amíg valaki nem írt bele. */
+  if (XON()) { const kw = 'wish|' + id + '|w', kl = 'lead|' + id + '|m'; if (s.xwish[me] || BASE[kw]) put('wish', id, 'w', {text:s.xwish[me]}); if (GUEST(me) && (s.xlead[me] || BASE[kl])) put('lead', id, 'm', {text:s.xlead[me]}); }
   if (ME.is_host) {
     const map = (arr, f) => { const o = {}; arr.forEach((x, p) => { const v = f(x); if (v) o[pid(p)] = v; }); return o; };
     const merged = {}, hi = {}, wf = {}, open6 = s.phase === 'utana' || s.seals[5].open;
     s.succ.forEach(x => { if (x.into) merged[x.id] = x.into; }); s.visions.forEach(x => { if (x.hi) hi[x.id] = true; });
     if (open6) s.wishes.forEach(w => { if (w.focus !== w.f0) wf[w.id] = w.focus; });
-    put('state', '-', 'main', {phase:s.phase, block:s.block, vote:s.vote, marketShown:s.marketShown, three:s.three, seals:s.seals, reopen:map(s.reopen, x => x), env:map(s.env, x => x), envSel:s.envSel == null ? null : pid(s.envSel),
+    put('state', '-', 'main', {phase:s.phase, block:s.block, vote:s.vote, marketShown:s.marketShown, wishShown:s.wishShown, leadShown:s.leadShown, three:s.three, seals:s.seals, reopen:map(s.reopen, x => x), env:map(s.env, x => x), envSel:s.envSel == null ? null : pid(s.envSel),
       guess:{i:s.guess.i, shown:s.guess.shown}, merged, hi, wishFocus:wf, sheet:s.sheet, parking:s.parking, todo:s.todo, timer:s.timer, draw:s.draw});
   }
   return out;
@@ -959,6 +985,8 @@ const A = {
   'sheet-copy': () => { const s = S.sheet, li = a => a.map((x, i) => (i+1) + '. ' + x.text + (x.who ? ' (kin múlik: ' + x.who + ')' : '')).join('\n') || '–';
     copy('KÉRÉS-LAP AZ IT IGAZGATÓNAK\n\nKérések:\n' + li(s.req) + '\n\nVállalások:\n' + li(s.com) + '\n\nNyitott döntések:\n' + li(s.dec) + '\n\nAz első 90 nap: ' + (s.first90 || '–') + '\nGazdák: ' + (s.owners || '–'), 'A Kérés-lap a vágólapon van'); },
   claim: d => { const c = S.claims[S.me], i = +d.v; c[d.k] = c[d.k] === i ? null : i; },
+  'wish-show': () => ask('Felolvassátok a kívánságokat? Innentől mindenki látja mindet, név szerint, és már nem lehet módosítani őket.', 'Megnyitom', () => { S.wishShown = true; FX.burst(90); }),
+  'lead-show': () => ask('Megnyitod a vendégek borítékját? Az üzenetüket innentől mindenki látja.', 'Megnyitom', () => { S.leadShown = true; FX.burst(90); }),
   'market-show': () => ask('Felfeded a zsetonokat? Mindenki látni fogja, ki hova tette a sajátját.', 'Felfedem', () => { S.marketShown = true; }),
   'fc-copy': () => { copy(POINTS.map((pt, i) => { const w = k => P.filter((_, p) => S.claims[p][k] === i).join(', ') || '–'; return pt.n + '\nGazda: ' + w('lead') + ' · Társ: ' + w('pair') + '\n' + FCF.map(f => f[1] + ': ' + (S.fcards[i][f[0]] || '–')).join('\n'); }).join('\n\n'), 'A fókuszkártyák a vágólapon vannak'); },
   'letter-seal': () => { const l = S.letters[S.me]; if (!l.text.trim()) return toast('Előbb írj néhány sort.'); ask('Lepecsételed a leveledet? Utána 2027. december 1-jéig te sem látod.', 'Lepecsételem', () => { l.sealed = true; toast('Lepecsételve 2027 decemberéig'); FX.burst(80); }); },
@@ -1030,6 +1058,8 @@ document.addEventListener('input', ev => {
   else if (e.id === 'first90') S.sheet.first90 = e.value;
   else if (e.id === 'owners') S.sheet.owners = e.value;
   else if (e.id === 'letter') S.letters[S.me].text = e.value;
+  else if (e.id === 'xwish') { S.xwish[S.me] = e.value.slice(0, 200); const c = $('#xwishc'); if (c) c.textContent = S.xwish[S.me].length + ' / 200'; }
+  else if (e.id === 'xlead') { S.xlead[S.me] = e.value.slice(0, 800); const c = $('#xleadc'); if (c) c.textContent = S.xlead[S.me].length + ' / 800'; }
   else if (e.id === 'mini-grow' || e.id === 'mini-expect') { S.mini[S.me][e.id.slice(5)] = e.value; const dn = stepDone(S.me), n = dn.filter(Boolean).length, pr = $('#prog'); [].forEach.call(document.querySelectorAll('#steps button'), (b, i) => b.classList.toggle('ok', dn[i])); if (pr) { pr.textContent = n + ' / 2 kész'; pr.className = 'chip ' + (n === 2 ? 'good' : 'warn'); } }
   else return;
   save(700);

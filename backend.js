@@ -40,6 +40,8 @@ window.Backend = (function () {
           case 'vote': return o === me || st().vote === 'closed' || phase() === 'utana';
           case 'claim': return o === me || !!st().marketShown || phase() === 'utana';
           case 'letter': return o === me;
+          case 'wish': return o === me || !!st().wishShown || phase() === 'utana';
+          case 'lead': return o === me || !!st().leadShown || phase() === 'utana';
           default: return SHARED_READ.includes(r.kind);
         }
       },
@@ -53,6 +55,8 @@ window.Backend = (function () {
           case 'vote': return o === me && P(me).has_prefill && nap && st().vote === 'vote';
           case 'claim': case 'mark': case 'cvote': case 'word': return o === me && nap;
           case 'letter': return o === me && nap && !(old && old.data.sealed);
+          case 'wish': return o === me && ky === 'w' && phase() !== 'utana' && !st().wishShown;
+          case 'lead': return o === me && ky === 'm' && phase() !== 'utana' && !st().leadShown && !!P(me).is_guest;
           case 'card': case 'obj': case 'fcard': return o === '-' && nap;
           default: return false;
         }
@@ -70,7 +74,9 @@ window.Backend = (function () {
           done, korder: (P(m) && P(m).is_host) || phase() === 'nap' || phase() === 'utana' ? korder : {}, tips,   /* ki kinek írt: a nap előtt csak a házigazda látja */
           voted: all().filter(r => r.kind === 'vote' && Object.values(r.data.v || {}).reduce((a, b) => a + b, 0) >= 3).length,
           ready: all().filter(r => r.kind === 'claim' && !P(r.owner).is_guest && r.data.pair != null && r.data.fan != null && (r.data.lead != null || P(r.owner).is_host || !P(r.owner).has_prefill)).length,
-          letters: all().filter(r => r.kind === 'letter' && !P(r.owner).is_guest && r.data.sealed).length
+          letters: all().filter(r => r.kind === 'letter' && !P(r.owner).is_guest && r.data.sealed).length,
+          wishes: all().filter(r => r.kind === 'wish' && nonEmpty(r)).length,
+          leads: P(m) && P(m).is_host ? all().filter(r => r.kind === 'lead' && nonEmpty(r)).length : null
         };
       }
     };
@@ -86,7 +92,7 @@ window.Backend = (function () {
     C: ['Zónaszabályzat: ki, mit, meddig futtathat', 'Mátrix: melyik adatosztály melyik eszközbe mehet, milyen formában', 'MVP-nyilvántartás gazdával, adatkörrel és lejárati dátummal', 'Naplózás, incidensrend, leállítási jog a BI-nál']
   };
   function initialState() {
-    return { phase: 'kitoltes', block: 0, vote: 'merge', marketShown: false, three: '', seals: [1, 2, 3, 4, 5, 6, 7].map(() => ({ open: false, at: null })),
+    return { phase: 'kitoltes', block: 0, vote: 'merge', marketShown: false, wishShown: false, leadShown: false, three: '', seals: [1, 2, 3, 4, 5, 6, 7].map(() => ({ open: false, at: null })),
       reopen: {}, env: {}, envSel: null, guess: { i: 0, shown: {} }, merged: {}, hi: {}, wishFocus: {},
       sheet: { req: [], com: [], dec: [], first90: '', owners: '' }, parking: [], todo: [], timer: null, cer: null, view: 'kezdolap', draw: {} };
   }

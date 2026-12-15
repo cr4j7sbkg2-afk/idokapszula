@@ -54,6 +54,14 @@ Mindenki mellett megjelenik egy karakter (fejléc, „Ki van kész”, boríték
 - **Kész állapot:** amikor valaki először látja készen a saját kitöltését a kezdőlapon, az oldal a házhoz görget, a saját ablaka kinyílik, konfetti hull. Ez eszközönként és személyenként egyszer fut le (`ik-celeb-<azonosító>` a böngészőben), az adatbázisba nem kerül.
 - **Ház és lista:** a ház ablakára húzva vagy fókuszálva megjelenik az illető haladása („5/7”); a „Ki van kész” lista InnoXmas módban a ház alatt, összecsukható sorban áll. A csapatkép kártyái megfordulnak, kattintásra az illető ablakához ugranak.
 
+### Nem kötelező extrák
+
+Két szabadon választható mező, külön sorfajtaként (`wish`, `lead`). Egyik sem számít bele a kitöltés „kész” állapotába, a létszámba vagy a sorsolásokba; aki nem ír, annál semmi nem hiányzik.
+
+- **Kívánság a fára** (`wish`, kulcs: `w`): bárki, a vendég is, írhat egy legfeljebb 200 karakteres kívánságot 2027-re a kezdőlapon. A felolvasásig mindenki csak a sajátját látja, a házigazda is; az összesítő csak a darabszámot adja („n kívánság lóg a fán”). A napon a házigazda a kezdőlapon megnyitja („Kívánságok felolvasása”, `wishShown`), onnantól mindenki látja mindet név szerint, és már nem írhatók. A nap után megnyitás nélkül is olvashatók.
+- **Vendég üzenete a csapatnak** (`lead`, kulcs: `m`): csak vendég írhatja (legfeljebb 800 karakter). Amíg a házigazda meg nem nyitja, csak a szerzője látja; a házigazda a 4. pecsét után a Köszönetfal alján annyit lát, hány üzenet vár, és megnyithatja („Megnyitom a vendégek borítékját”, `leadShown`). Ha senki nem írt, a Köszönetfalon semmi nem jelenik meg.
+- A felület csak akkor mutatja ezeket, ha az adatbázis összesítője már ismeri őket (a `wishes` kulcs megjelent, lásd `XON`); régebbi adatbázis mellett az app változatlanul működik.
+
 ### InnoXmas (ünnepi mód)
 
 A fejléc „InnoXmas” kapcsolója (alapból be, a választást a böngésző megjegyzi): az InnoXmas-látvány (karácsonyi falu háttér, papír-kártyák, cukorka-gombok, saját betűk), hóesés, konfetti a pecsétfeltörésnél, a közös sikerek kihirdetésénél, a levél lepecsételésénél és a nap zárásánál, valamint ajándékként megjelenő borítékok. Csökkentett mozgás beállításnál a hó és a konfetti nem fut. Hang nincs.

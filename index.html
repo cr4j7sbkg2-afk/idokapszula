@@ -798,6 +798,12 @@ body.deck { height: 100%; overflow: hidden; }
   @keyframes blink { to { opacity: .45; } }
   @keyframes swayc { 0%, 100% { transform: translate(-50%, -50%) rotate(6deg); } 50% { transform: translate(-50%, -50%) rotate(-6deg); } }
 
+  /* nem kötelező extrák: kívánság és vendégüzenet */
+  html.xmas #app:has(> .xhero) > .frame.xwishf, html.xmas #app:has(> .xhero) > .frame.xleadf { rotate: none; }
+  .xwrow { display: flex; gap: 10px; align-items: center; } .xwrow input { flex: 1; min-width: 0; }
+  .xwlist { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; margin-top: 12px; }
+  .xw { padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--fg) 6%, transparent); display: grid; gap: 8px; align-content: start; } .xw p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .xw.big p { font-size: 1.15rem; line-height: 1.5; } html.stage .xw p { font-size: 1.35rem; }
   /* a kezdőlap papírkártyái odatűzve: enyhe döntés, rajzszög, lágy árnyék (csak ott, ahol nincs beviteli mező) */
   html.xmas #app:has(> .xhero) > .frame, html.xmas #app:has(> .xhero) > .cols > .frame, html.xmas #app:has(> .xhero) > .how { position: relative; rotate: -.45deg; box-shadow: 0 16px 28px -18px rgba(0,0,0,.75), 0 2px 5px rgba(0,0,0,.25); }
   html.xmas #app:has(> .xhero) > .frame:nth-of-type(even), html.xmas #app:has(> .xhero) > .cols > .frame:nth-child(even) { rotate: .4deg; }
