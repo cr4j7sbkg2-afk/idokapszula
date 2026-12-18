@@ -54,6 +54,16 @@ Mindenki mellett megjelenik egy karakter (fejléc, „Ki van kész”, boríték
 - **Kész állapot:** amikor valaki először látja készen a saját kitöltését a kezdőlapon, az oldal a házhoz görget, a saját ablaka kinyílik, konfetti hull. Ez eszközönként és személyenként egyszer fut le (`ik-celeb-<azonosító>` a böngészőben), az adatbázisba nem kerül.
 - **Ház és lista:** a ház ablakára húzva vagy fókuszálva megjelenik az illető haladása („5/7”); a „Ki van kész” lista InnoXmas módban a ház alatt, összecsukható sorban áll. A csapatkép kártyái megfordulnak, kattintásra az illető ablakához ugranak.
 
+### Letöltés emlékbe
+
+A nap után (`utana`) a nyomtatás mellett letölteni is lehet; minden fájlt a böngésző állít elő, a szerverre semmi nem megy.
+
+- **Köszönetek képként** (kezdőlap, Köszönetfal): a címzett a neki írt üzeneteket egyetlen PNG-képen töltheti le (éjkék háttér, a karaktere, az üzenetek kártyákon a szerző nevével). Csak a saját üzeneteiről készíthet képet, mert mások köszöneteit az adatbázis a nap után sem adja ki.
+- **Saját lap letöltése**: a saját válaszok és a kapott üzenetek önálló HTML-fájlban (böngészőben megnyitható, onnan PDF-be menthető).
+- **Összefoglaló letöltése** (Összefoglaló): a közös összefoglaló önálló HTML-fájlban, mindenkinek.
+- **Minden válasz letöltése** (Összefoglaló, csak a házigazdának): az egy szavak, a kívánságok, a vendégek üzenete és mindenki saját lapja egy fájlban. A köszönetek és a magunknak írt levelek nincsenek benne.
+- A letöltött fájlokban nincs szkript és gomb; a karakterképek az élő oldalról töltődnek be.
+
 ### Nem kötelező extrák
 
 Két szabadon választható mező, külön sorfajtaként (`wish`, `lead`). Egyik sem számít bele a kitöltés „kész” állapotába, a létszámba vagy a sorsolásokba; aki nem ír, annál semmi nem hiányzik.

@@ -399,7 +399,7 @@ R.kezdolap = () => {
       <div class="frame whoframe"><div class="bar"><h2 class="eyebrow">Ki van kész</h2><span class="chip line">csak az állapot látszik</span></div>
         <div class="row">${P.map((p, i) => { if (!FILLS(i)) return ''; const d = doneCount(i), t = NST(i); return `<span class="chip ${d === t ? 'good' : 'warn'}">${av(i, 's')}${esc(p)} · ${d === t ? 'kész' : d + '/' + t}</span>`; }).join('')}</div></div>
     </div>
-    ${S.phase === 'utana' && FILLS(S.me) ? `<div class="frame"><div class="row sp"><div><h2 class="eyebrow">A te lapod emlékbe</h2><p class="mut" style="margin-top:6px;max-width:60ch">A neked írt üzenetek és a saját válaszaid egy nyomtatható lapon. Csak te látod; a nyomtatási ablakban PDF-be is mentheted.</p></div><button class="btn primary" data-act="print" data-v="mine">Saját lap nyomtatása</button></div></div>` : ''}
+    ${S.phase === 'utana' && FILLS(S.me) ? `<div class="frame"><div class="row sp"><div><h2 class="eyebrow">A te lapod emlékbe</h2><p class="mut" style="margin-top:6px;max-width:60ch">A neked írt üzenetek és a saját válaszaid egy nyomtatható lapon. Csak te látod. Nyomtathatod (a nyomtatási ablakban PDF-be is mentheted), letöltheted fájlként, a köszöneteket pedig képként is elteheted.</p></div><div class="row">${kudosFor(S.me).length ? `<button class="btn primary" data-act="kudos-png">Köszöneteim letöltése képként</button>` : ''}<button class="btn" data-act="export" data-v="mine">Saját lap letöltése</button><button class="btn" data-act="print" data-v="mine">Saját lap nyomtatása</button></div></div></div>` : ''}
     ${drawBox(false)}
     <div class="frame sealframe"><div class="bar"><h2 class="eyebrow">Hét pecsét a menetrend sorrendjében</h2><span class="chip line">${SEALS.filter(s => sealOpen(s.id)).length} / 7 nyitva</span></div>
       <div class="wseals" id="pecsetek">${SEALS.map(s => `<a href="#${s.view}" class="wseal ${sealState(s)}" data-ws="${s.id}">${wax(s.id, sealState(s))}<b>${s.id}. ${esc(s.name)}</b><small data-wst="${s.id}">${sealText(s)}</small></a>`).join('')}</div></div>` + xteam();
@@ -567,7 +567,7 @@ R.koszonetfal = () => {
   return head('Köszönetfal', all ? 'A nap után mindenki csak a saját borítékját látja.' : 'Mindenkinek egy boríték, benne a többiek üzenetei. Akinek a borítékja nyílik, csak hallgat, és a végén annyit mond: köszönöm.') +
     `<div class="envs" style="--ne:${P.filter((_, i) => FILLS(i)).length}">${P.map((p, i) => !FILLS(i) ? '' : `<button class="env${S.env[i] || (all && i === S.me) ? ' open' : ''}" data-act="env" data-v="${i}" aria-pressed="${sel === i}">${av(i)}${esc(p)}<small>${all ? (i === S.me ? 'a te lapod' : 'csak ő látja') : S.env[i] ? S.env[i] + ' / ' + korder(i).length + ' üzenet' : 'zárva'}</small></button>`).join('')}</div>` +
     (sel == null ? `<p class="note">${isHost() ? 'Válassz egy borítékot.' : all ? 'A saját borítékodat a neveddel jelölt gombbal nyitod meg.' : 'A borítékokat a házigazda nyitja; itt mindig az jelenik meg, amelyik éppen sorra került.'}</p>` :
-    `<div class="row sp"><span class="big">${esc(P[sel])} borítékja</span><span class="row">${isHost() && !all ? `<button class="btn primary" data-act="env-next" data-next${dis(n < ord.length)}>${n >= ord.length && n ? 'Minden üzenet megnyitva' : n ? 'Következő üzenet' : 'Boríték nyitása'}</button><span class="mut hostonly">A → billentyűvel is léptethető</span>` : ''}${own && (all || (n && n >= ord.length)) ? `<button class="btn" data-act="env-copy">Saját lap másolása</button><button class="btn" data-act="print" data-v="mine">Saját lap nyomtatása</button>` : ''}</span></div>` +
+    `<div class="row sp"><span class="big">${esc(P[sel])} borítékja</span><span class="row">${isHost() && !all ? `<button class="btn primary" data-act="env-next" data-next${dis(n < ord.length)}>${n >= ord.length && n ? 'Minden üzenet megnyitva' : n ? 'Következő üzenet' : 'Boríték nyitása'}</button><span class="mut hostonly">A → billentyűvel is léptethető</span>` : ''}${own && (all || (n && n >= ord.length)) ? `${kudosFor(S.me).length ? `<button class="btn primary" data-act="kudos-png">Letöltés képként</button>` : ''}<button class="btn" data-act="export" data-v="mine">Saját lap letöltése</button><button class="btn" data-act="env-copy">Saját lap másolása</button><button class="btn" data-act="print" data-v="mine">Saját lap nyomtatása</button>` : ''}</span></div>` +
     (all ? (own ? `<div class="cols" style="--n:2">${small(msgs)}</div>` : `<p class="note">Ezt a borítékot a nap után csak ${esc(P[sel])} látja.</p>`) : !n ? `<div class="lock" style="padding-block:44px"><div class="ring">${ord.length}</div><p class="mut">${ord.length} üzenet vár a borítékban.</p></div>` :
       `<figure class="kq" aria-live="polite"><div class="dots" role="img" aria-label="${n}. üzenet a ${ord.length}-ből">${ord.map((_, i) => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div><blockquote>„${esc(cur.text)}”</blockquote><figcaption>${av(cur.from)}${esc(P[cur.from])}</figcaption></figure>` +
       (n > 1 ? `<h2 class="eyebrow">Korábbi üzenetek</h2><div class="cols" style="--n:2">${small(msgs.slice(0, n-1).reverse())}</div>` : '')));
@@ -652,7 +652,7 @@ R.osszefoglalo = () => {
   const li = (a0, f) => { const a = a0.filter(x => String(x.text == null ? x : x.text).trim()); return a.length ? a.map(x => `<li>${esc(f ? f(x) : x)}</li>`).join('') : '<li class="mut">Még nincs rögzítve.</li>'; };
   const who = (i, k) => P.filter((_, p) => S.claims[p][k] === i).join(', ') || '–';
   return head('A nap egy oldalon', 'Ami a napon megszületett, egy helyen. Másnap ez megy ki a csapatnak.') +
-    `<div class="frame sum"><div class="row sp"><h2 class="eyebrow">Összefoglaló</h2><div class="row"><button class="btn primary" data-act="print" data-v="sheet">Kérés-lap nyomtatása</button><button class="btn" data-act="print" data-v="cards">Fókuszkártyák nyomtatása</button><button class="btn" data-act="print" data-v="all">Teljes összefoglaló nyomtatása</button><button class="btn" data-act="sum-copy">Másolás szövegként</button></div></div>
+    `<div class="frame sum"><div class="row sp"><h2 class="eyebrow">Összefoglaló</h2><div class="row"><button class="btn primary" data-act="print" data-v="sheet">Kérés-lap nyomtatása</button><button class="btn" data-act="print" data-v="cards">Fókuszkártyák nyomtatása</button><button class="btn" data-act="print" data-v="all">Teljes összefoglaló nyomtatása</button><button class="btn" data-act="export" data-v="all">Összefoglaló letöltése</button>${S.phase === 'utana' && isHost() ? `<button class="btn" data-act="export" data-v="archive" title="Mindenki válaszai egy fájlban. A köszönetek és a levelek nincsenek benne.">Minden válasz letöltése</button>` : ''}<button class="btn" data-act="sum-copy">Másolás szövegként</button></div></div>
       <p class="mut noprint" style="font-size:.86rem">A nyomtatási ablakban a „Mentés PDF-ként” célt választva PDF-fájlt kapsz.</p>
       <section><h2>2026 három mondatban</h2><p>${esc(S.three) || '<span class="mut">Még nincs rögzítve.</span>'}</p></section>
       <section><h2>Az év három közös sikere</h2><ol>${li(top, x => x.text)}</ol></section>
@@ -915,6 +915,73 @@ function ceremony(n) {
 }
 
 /* ---- műveletek ---- */
+/* egy ember lapja: amit beírt, és (ha kérjük) amit a többiek írtak neki. A nyomtatás, a letöltés és az archívum is ebből dolgozik. */
+const personHtml = (me, withKudos) => { const ks = withKudos ? kudosFor(me) : [], own = S.entries.filter(e => e.who === me && e.text.trim()), fv = own.filter(favOk), sc = S.succ.find(x => x.who === me), ws = S.wishes.filter(w => w.who === me && w.text.trim()), vs = S.visions.filter(v => v.who === me && v.text.trim()), m = S.mini[me];
+      const sec = (l, h, body) => body ? `<section data-l="${l}"><h2>${h}</h2>${body}</section>` : '', ul = a => a.length ? '<ul>' + a.join('') + '</ul>' : '';
+      return `<div class="pr-mine"><header>${av(me, 'xl')}<div><small>Időkapszula 2026 · Innovációs Osztály</small><h1>${esc(P[me])} lapja</h1></div></header>` +
+        sec(5, MINI(me) ? 'Így üdvözöltek a többiek' : 'Amit a többiek írtak neked', ks.map(k => `<blockquote>„${esc(k.text)}”<cite>${esc(P[k.from])}</cite></blockquote>`).join('')) +
+        sec(1, 'Mivel foglalkoztam 2026-ban', ul(own.map(e => `<li>${esc(e.text)} <em>(${esc(QS[e.q])} · ${esc(FSHORT[e.focus])})</em></li>`))) +
+        sec(2, 'A kedvenceim, és hogy miért', ul(fv.map(e => `<li><b>${esc(e.text)}</b> – ${esc(e.why)}</li>`))) +
+        sec(3, 'Az év közös sikere szerintem', sc && sc.text.trim() ? `<p>${esc(sc.text)}</p>` : '') +
+        sec(4, MINI(me) ? 'Amivel szívesen foglalkoznék' : 'Öt dolog 2027-re', ul(ws.map(w => `<li>${esc(w.text)} <em>(${esc(FSHORT[w.focus])}${w.role === 'lead' ? ' · vezetném' : ''})</em></li>`))) +
+        sec(5, 'Akkor lennék elégedett 2027 végén, ha…', ul(vs.map(v => `<li><em>${['Én', 'A csapat', 'A cég'][v.level]}:</em> ${esc(v.text)}</li>`))) +
+        (MINI(me) ? sec(2, 'Amiben fejlődni szeretnék', m.grow.trim() ? `<p>${esc(m.grow)}</p>` : '') + sec(4, 'Amit a csapattól és a cégtől várok', m.expect.trim() ? `<p>${esc(m.expect)}</p>` : '') : '') +
+        sec(1, 'Amit utólag másképp csinálnék', ul(S.redo.filter(r => r.who === me && r.text.trim()).map(r => `<li>${esc(r.text)}</li>`))) +
+        sec(4, 'Ami az IT-ben akadályoz', ul(S.blockers.filter(b => b.who === me && (b.want.trim() || b.block.trim() || b.result.trim())).map(b => `<li><b>${esc(b.want) || '–'}</b>${b.block.trim() ? ' – akadály: ' + esc(b.block) : ''}${b.result.trim() ? ' <em>(ha megoldódna: ' + esc(b.result) + ')</em>' : ''}</li>`))) + `</div>`; };
+/* a nyomtatható lap összeállítása a rejtett #print dobozba; a nyomtatás és a letöltés is ezt használja */
+function prFill(d) {
+    const box = $('#print'), day = '2026. december 17.';
+    const who = (i, k) => P.filter((_, p) => S.claims[p][k] === i).map(esc).join(', ') || '–', sh = S.sheet;
+    const ol = (a, f) => { const r = a.filter(x => x.text.trim()); return r.length ? '<ol>' + r.map(x => `<li>${esc(x.text)}${f ? f(x) : ''}</li>`).join('') + '</ol>' : '<p class="mut">Nincs rögzítve.</p>'; };
+    if (d.v === 'sheet') box.innerHTML = `<div class="pr-sheet"><header><small>Innovációs Osztály · évzáró és tervezőnap · ${day}</small><h1>Kérés-lap az IT igazgatónak</h1><p>Mit kérünk, mit vállalunk cserébe, és miről kell közösen dönteni ahhoz, hogy 2027-ben az ötletből működő megoldás legyen.</p></header>
+        <section data-l="1"><h2>Amit kérünk</h2>${ol(sh.req)}</section>
+        <section data-l="3"><h2>Amit vállalunk</h2>${ol(sh.com)}</section>
+        <section data-l="5"><h2>Nyitott döntések</h2>${ol(sh.dec, x => x.who ? ` <em>(kin múlik: ${esc(x.who)})</em>` : '')}</section>
+        <footer><div><b>Az első 90 nap</b><p>${esc(sh.first90) || '–'}</p></div><div><b>Gazdák</b><p>${esc(sh.owners) || '–'}</p></div></footer></div>`;
+    else if (d.v === 'cards') box.innerHTML = `<div class="pr-cards"><header><small>Innovációs Osztály · ${day}</small><h1>Fókuszkártyák 2027</h1></header>${POINTS.map((pt, i) => `<article data-l="${i < 5 ? i + 1 : ''}"><h2>${esc(pt.n)}</h2><p class="pr-who"><b>Gazda:</b> ${who(i, 'lead')} · <b>Társ:</b> ${who(i, 'pair')} · <b>Szurkoló:</b> ${who(i, 'fan')}</p><dl>${FCF.map(f => `<dt>${esc(f[1])}</dt><dd>${esc(S.fcards[i][f[0]]) || '–'}</dd>`).join('')}</dl></article>`).join('')}</div>`;
+    else if (d.v === 'mine') box.innerHTML = personHtml(S.me, true);
+    else if (d.v === 'archive') box.innerHTML = `<div class="pr-arch"><header><small>Innovációs Osztály · évzáró és tervezőnap · ${day}</small><h1>Időkapszula 2026: minden válasz</h1><p>Amit a csapat a nap előtt és a napon beírt. A köszönetek és a magunknak írt levelek nincsenek benne: azokat csak a címzettjük, illetve a szerzőjük látja.</p></header>` +
+        (P.some((_, p) => S.words[p] && (S.words[p].a || S.words[p].b)) ? `<section><h2>Egy szó</h2><ul>${P.map((n, p) => S.words[p] && (S.words[p].a || S.words[p].b) ? `<li><b>${esc(n)}:</b> 2026 – ${esc(S.words[p].a) || '–'} · 2027 – ${esc(S.words[p].b) || '–'}</li>` : '').join('')}</ul></section>` : '') +
+        (P.some((_, p) => (S.xwish[p] || '').trim()) ? `<section><h2>Kívánságok a fán 2027-re</h2><ul>${P.map((n, p) => (S.xwish[p] || '').trim() ? `<li><b>${esc(n)}:</b> ${esc(S.xwish[p])}</li>` : '').join('')}</ul></section>` : '') +
+        (P.some((_, p) => (S.xlead[p] || '').trim()) ? `<section><h2>A vendégeink üzenete</h2>${P.map((n, p) => (S.xlead[p] || '').trim() ? `<blockquote>„${esc(S.xlead[p])}”<cite>${esc(n)}</cite></blockquote>` : '').join('')}</section>` : '') +
+        P.map((_, p) => FILLS(p) ? personHtml(p, false) : '').join('') + `</div>`;
+    else box.innerHTML = `<div class="pr-all"><small>Innovációs Osztály · évzáró és tervezőnap · ${day}</small>${($('#app .sum') || {innerHTML:''}).innerHTML}</div>`;
+    box.querySelectorAll('button, .noprint').forEach(b => b.remove());
+}
+/* köszönetkártya képként: éjkék háttér, a címzett karaktere, az üzenetek papírkártyákon két oszlopban */
+async function kudosPng(me, ks) {
+  const W = 1400, PAD = 70, GAP = 44, CW = (W - 2 * PAD - GAP) / 2, IP = 34, LH = 44, mini = MINI(me);
+  try { await Promise.all([document.fonts.load('84px Shrikhand'), document.fonts.load('600 30px Shantell'), document.fonts.load('700 26px Shantell')]); } catch (e) {}
+  const m = document.createElement('canvas').getContext('2d'), TF = '500 30px Shantell, "Segoe UI", Arial, sans-serif', NF = '700 27px Shantell, "Segoe UI", Arial, sans-serif';
+  const wrap = (text, width) => { m.font = TF; const out = []; String(text).split(/\n/).forEach(par => { let line = ''; par.split(/\s+/).filter(Boolean).forEach(w => { while (m.measureText(w).width > width) { let c = w.length - 1; while (c > 1 && m.measureText(w.slice(0, c)).width > width) c--; if (line) { out.push(line); line = ''; } out.push(w.slice(0, c)); w = w.slice(c); }
+      const t = line ? line + ' ' + w : w; if (m.measureText(t).width > width && line) { out.push(line); line = w; } else line = t; }); out.push(line); }); return out.length ? out : ['']; };
+  const cards = ks.map(k => { const lines = wrap('„' + k.text.trim() + '”', CW - 2 * IP); return {lines, from:P[k.from], h:IP + lines.length * LH + 22 + 34 + IP}; });
+  const col = [0, 0], HEAD = 330; cards.forEach(c => { const i = col[0] <= col[1] ? 0 : 1; c.x = PAD + i * (CW + GAP); c.y = HEAD + col[i]; col[i] += c.h + GAP; });
+  const H = Math.min(15000, HEAD + Math.max(col[0], col[1]) + 110), cv = document.createElement('canvas'); cv.width = W; cv.height = H; const g = cv.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0B1240'); bg.addColorStop(1, '#17226A'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647; g.fillStyle = '#fff'; for (let i = 0; i < Math.round(H / 9); i++) { g.globalAlpha = .25 + rnd() * .6; g.beginPath(); g.arc(rnd() * W, rnd() * H, .8 + rnd() * 1.8, 0, 7); g.fill(); } g.globalAlpha = 1;
+  const rr = (x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+  /* fejléc: a címzett karaktere és a cím */
+  const f = AVA[pid(me)], okf = typeof f === 'string' && /^[A-Za-z0-9_.-]{1,60}\.(webp|png|jpg|jpeg)$/.test(f); let tx = PAD;
+  if (okf) { const img = await new Promise(res => { const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = 'people/' + f; }); if (img) { const r = 105, cx = PAD + r, cy = 165; g.save(); g.beginPath(); g.arc(cx, cy, r, 0, 7); g.clip(); g.drawImage(img, cx - r, cy - r, 2 * r, 2 * r); g.restore(); g.lineWidth = 7; g.strokeStyle = '#F2D38A'; g.beginPath(); g.arc(cx, cy, r, 0, 7); g.stroke(); tx = PAD + 2 * r + 40; } }
+  g.textBaseline = 'alphabetic'; g.fillStyle = '#F2D38A'; g.font = '600 30px Shantell, "Segoe UI", Arial, sans-serif'; g.fillText('Időkapszula 2026 · InnoXmas', tx, 96);
+  let ts = 84; const title = mini ? 'Isten hozott, ' + P[me] + '!' : 'Köszönjük, ' + P[me] + '!'; g.font = ts + 'px Shrikhand, Georgia, serif'; while (g.measureText(title).width > W - PAD - tx && ts > 44) { ts -= 4; g.font = ts + 'px Shrikhand, Georgia, serif'; }
+  g.fillStyle = '#FFFDF6'; g.fillText(title, tx, 190); g.fillStyle = '#C9D2F5'; g.font = '500 30px Shantell, "Segoe UI", Arial, sans-serif'; g.fillText(mini ? 'Így üdvözölt a csapat' : 'Ezt írta neked a csapat', tx, 244);
+  cards.forEach((c, n) => { g.save(); g.shadowColor = 'rgba(0,0,0,.45)'; g.shadowBlur = 26; g.shadowOffsetY = 12; g.fillStyle = n % 2 ? '#FFF8E7' : '#FFFDF8'; rr(c.x, c.y, CW, c.h, 24); g.fill(); g.restore();
+    g.strokeStyle = '#E0243A'; g.lineWidth = 2.5; g.setLineDash([9, 8]); rr(c.x + 10, c.y + 10, CW - 20, c.h - 20, 16); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#1D1B33'; g.font = TF; c.lines.forEach((l, i) => g.fillText(l, c.x + IP, c.y + IP + 30 + i * LH)); g.fillStyle = '#B81A2E'; g.font = NF; g.fillText('– ' + c.from, c.x + IP, c.y + IP + c.lines.length * LH + 22 + 26); });
+  g.fillStyle = '#9FA9D8'; g.font = '500 24px Shantell, "Segoe UI", Arial, sans-serif'; g.textAlign = 'center'; g.fillText('Innovációs Osztály · évzáró és tervezőnap · 2026. december 17.', W / 2, H - 44);
+  return await new Promise(res => cv.toBlob(res, 'image/png'));
+}
+/* letöltés: a böngésző menti a fájlt, a szerverre semmi nem megy */
+const dl = (blob, name) => { const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); };
+const EXCSS = 'body{font:16px/1.55 -apple-system,Segoe UI,Roboto,Arial,sans-serif;color:#17223b;background:#f4f1ea;margin:0;padding:24px}main{max-width:860px;margin:0 auto;background:#fff;border-radius:14px;padding:32px 36px;box-shadow:0 8px 30px -18px rgba(0,0,0,.4)}' +
+  'h1{font-size:30px;line-height:1.15;margin:4px 0 10px}h2{font-size:19px;margin:0 0 8px}h3{font-size:16px;margin:14px 0 6px}small{color:#5b6477;letter-spacing:.04em;text-transform:uppercase;font-size:12px;font-weight:700}p{margin:0 0 8px}em{color:#5b6477}' +
+  'header{display:flex;align-items:center;gap:16px;margin-bottom:18px;flex-wrap:wrap}section,article{border-left:4px solid #d9d3c4;padding:2px 0 2px 14px;margin:0 0 18px}section[data-l="1"],article[data-l="1"]{border-color:#1f9a5e}section[data-l="2"],article[data-l="2"]{border-color:#2f6fd6}section[data-l="3"],article[data-l="3"]{border-color:#f2b23d}section[data-l="4"],article[data-l="4"]{border-color:#e0243a}section[data-l="5"],article[data-l="5"]{border-color:#8a5cf6}' +
+  'ul,ol{margin:0;padding-left:1.25em}li{margin:0 0 4px}blockquote{margin:0 0 12px;padding:10px 14px;background:#faf7ef;border-radius:10px;font-size:17px;white-space:pre-wrap}cite{display:block;font-style:normal;font-weight:700;color:#5b6477;font-size:14px;margin-top:4px}' +
+  '.av{width:72px;height:72px;border-radius:50%;overflow:hidden;display:inline-block;flex:none;background:#e8e2d2}.av img,.av svg{width:100%;height:100%;object-fit:cover;display:block}.pr-mine+.pr-mine,.pr-arch>.pr-mine{border-top:2px solid #e8e2d2;padding-top:22px;margin-top:26px}' +
+  '.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px;margin:0 0 14px}.it,.col,.frame{border:1px solid #e3dccb;border-radius:10px;padding:10px 12px;margin:0 0 8px}.chip{display:inline-block;border:1px solid #d9d3c4;border-radius:999px;padding:1px 10px;margin:0 4px 4px 0;font-size:14px}.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}dl{margin:0}dt{font-weight:700;margin-top:6px}dd{margin:0 0 4px}footer{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:14px}.mut{color:#5b6477}' +
+  '@media print{body{background:#fff;padding:0}main{box-shadow:none;padding:0}blockquote,li,.it{break-inside:avoid}}';
 const A = {
   phase: d => { const t = {lezarva:['Lezárod a kitöltést? Ezután senki nem írhat a válaszaiba, amíg egyenként újra nem nyitod.', 'Lezárom'], nap:['Elindítod a napot? Megnyílnak a napi nézetek, a pecsétek zárva maradnak.', 'Elindítom'], kitoltes:['Újranyitod a kitöltést mindenkinek?', 'Újranyitom'], utana:['Lezárod a napot? Minden csak olvasható lesz, a köszöneteket ezután csak a címzett látja. Nem vonható vissza.', 'Lezárom a napot']}[d.v]; ask(t[0], t[1], () => { S.phase = d.v; if (d.v === 'utana') FX.burst(160); }); },
   dphase: d => { BE.force({phase:d.v}); refresh(true); },
@@ -992,30 +1059,19 @@ const A = {
   'letter-seal': () => { const l = S.letters[S.me]; if (!l.text.trim()) return toast('Előbb írj néhány sort.'); ask('Lepecsételed a leveledet? Utána 2027. december 1-jéig te sem látod.', 'Lepecsételem', () => { l.sealed = true; toast('Lepecsételve 2027 decemberéig'); FX.burst(80); }); },
   /* nyomtatás: a kiválasztott lapot a rejtett #print elembe építjük, a nyomtatási stílus csak azt mutatja; nyomtatás idejére világos téma */
   print: d => {
-    const box = $('#print'), root = document.documentElement, was = root.getAttribute('data-theme'), day = '2026. december 17.';
-    const who = (i, k) => P.filter((_, p) => S.claims[p][k] === i).map(esc).join(', ') || '–', sh = S.sheet;
-    const ol = (a, f) => { const r = a.filter(x => x.text.trim()); return r.length ? '<ol>' + r.map(x => `<li>${esc(x.text)}${f ? f(x) : ''}</li>`).join('') + '</ol>' : '<p class="mut">Nincs rögzítve.</p>'; };
-    if (d.v === 'sheet') box.innerHTML = `<div class="pr-sheet"><header><small>Innovációs Osztály · évzáró és tervezőnap · ${day}</small><h1>Kérés-lap az IT igazgatónak</h1><p>Mit kérünk, mit vállalunk cserébe, és miről kell közösen dönteni ahhoz, hogy 2027-ben az ötletből működő megoldás legyen.</p></header>
-        <section data-l="1"><h2>Amit kérünk</h2>${ol(sh.req)}</section>
-        <section data-l="3"><h2>Amit vállalunk</h2>${ol(sh.com)}</section>
-        <section data-l="5"><h2>Nyitott döntések</h2>${ol(sh.dec, x => x.who ? ` <em>(kin múlik: ${esc(x.who)})</em>` : '')}</section>
-        <footer><div><b>Az első 90 nap</b><p>${esc(sh.first90) || '–'}</p></div><div><b>Gazdák</b><p>${esc(sh.owners) || '–'}</p></div></footer></div>`;
-    else if (d.v === 'cards') box.innerHTML = `<div class="pr-cards"><header><small>Innovációs Osztály · ${day}</small><h1>Fókuszkártyák 2027</h1></header>${POINTS.map((pt, i) => `<article data-l="${i < 5 ? i + 1 : ''}"><h2>${esc(pt.n)}</h2><p class="pr-who"><b>Gazda:</b> ${who(i, 'lead')} · <b>Társ:</b> ${who(i, 'pair')} · <b>Szurkoló:</b> ${who(i, 'fan')}</p><dl>${FCF.map(f => `<dt>${esc(f[1])}</dt><dd>${esc(S.fcards[i][f[0]]) || '–'}</dd>`).join('')}</dl></article>`).join('')}</div>`;
-    else if (d.v === 'mine') { const me = S.me, ks = kudosFor(me), own = S.entries.filter(e => e.who === me && e.text.trim()), fv = own.filter(favOk), sc = S.succ.find(x => x.who === me), ws = S.wishes.filter(w => w.who === me && w.text.trim()), vs = S.visions.filter(v => v.who === me && v.text.trim()), m = S.mini[me];
-      const sec = (l, h, body) => body ? `<section data-l="${l}"><h2>${h}</h2>${body}</section>` : '', ul = a => a.length ? '<ul>' + a.join('') + '</ul>' : '';
-      box.innerHTML = `<div class="pr-mine"><header>${av(me, 'xl')}<div><small>Időkapszula 2026 · Innovációs Osztály</small><h1>${esc(P[me])} lapja</h1></div></header>` +
-        sec(5, MINI(me) ? 'Így üdvözöltek a többiek' : 'Amit a többiek írtak neked', ks.map(k => `<blockquote>„${esc(k.text)}”<cite>${esc(P[k.from])}</cite></blockquote>`).join('')) +
-        sec(1, 'Mivel foglalkoztam 2026-ban', ul(own.map(e => `<li>${esc(e.text)} <em>(${esc(QS[e.q])} · ${esc(FSHORT[e.focus])})</em></li>`))) +
-        sec(2, 'A kedvenceim, és hogy miért', ul(fv.map(e => `<li><b>${esc(e.text)}</b> – ${esc(e.why)}</li>`))) +
-        sec(3, 'Az év közös sikere szerintem', sc && sc.text.trim() ? `<p>${esc(sc.text)}</p>` : '') +
-        sec(4, MINI(me) ? 'Amivel szívesen foglalkoznék' : 'Öt dolog 2027-re', ul(ws.map(w => `<li>${esc(w.text)} <em>(${esc(FSHORT[w.focus])}${w.role === 'lead' ? ' · vezetném' : ''})</em></li>`))) +
-        sec(5, 'Akkor lennék elégedett 2027 végén, ha…', ul(vs.map(v => `<li><em>${['Én', 'A csapat', 'A cég'][v.level]}:</em> ${esc(v.text)}</li>`))) +
-        (MINI(me) ? sec(2, 'Amiben fejlődni szeretnék', m.grow.trim() ? `<p>${esc(m.grow)}</p>` : '') + sec(4, 'Amit a csapattól és a cégtől várok', m.expect.trim() ? `<p>${esc(m.expect)}</p>` : '') : '') + `</div>`; }
-    else box.innerHTML = `<div class="pr-all"><small>Innovációs Osztály · évzáró és tervezőnap · ${day}</small>${($('#app .sum') || {innerHTML:''}).innerHTML}</div>`;
-    box.querySelectorAll('button, .noprint').forEach(b => b.remove());
+    const box = $('#print'), root = document.documentElement, was = root.getAttribute('data-theme');
+    prFill(d);
     const done = () => { window.removeEventListener('afterprint', done); if (was) root.setAttribute('data-theme', was); else root.removeAttribute('data-theme'); };
     root.setAttribute('data-theme', 'light'); window.addEventListener('afterprint', done); window.print(); setTimeout(done, 1500);
   },
+  /* letöltés önálló HTML-fájlként: ugyanaz a lap, mint a nyomtatásnál; böngészőben megnyitható, onnan PDF-be menthető */
+  export: d => { const v = ['mine', 'all', 'archive'].includes(d.v) ? d.v : 'mine', box = $('#print'); if (v === 'archive' && !(isHost() && S.phase === 'utana')) return; prFill({v});
+    box.querySelectorAll('img').forEach(i => { try { i.setAttribute('src', new URL(i.getAttribute('src'), location.href).href); } catch (e) {} });
+    const title = v === 'mine' ? P[S.me] + ' lapja – Időkapszula 2026' : v === 'archive' ? 'Időkapszula 2026 – minden válasz' : 'Időkapszula 2026 – összefoglaló';
+    const html = `<!DOCTYPE html><html lang="hu"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>${esc(title)}</title><style>${EXCSS}</style></head><body><main>${box.innerHTML}</main></body></html>`;
+    box.innerHTML = ''; dl(new Blob([html], {type:'text/html;charset=utf-8'}), 'idokapszula-2026-' + (v === 'mine' ? pid(S.me) : v === 'archive' ? 'minden-valasz' : 'osszefoglalo') + '.html'); toast('Letöltve. A fájl a böngésződ letöltései között van.'); },
+  /* a neked írt köszönetek egyetlen képen, emlékbe: a böngésző rajzolja meg, a szerverre semmi nem megy */
+  'kudos-png': () => { const me = S.me, ks = kudosFor(me); if (!ks.length) return toast('Még nincs neked írt üzenet, amit letölthetnél.'); kudosPng(me, ks).then(b => { if (b) { dl(b, 'koszonetek-' + pid(me) + '.png'); toast('Letöltve. A kép a böngésződ letöltései között van.'); } else toast('A képet most nem sikerült elkészíteni. Próbáld a „Saját lap letöltése” gombot.'); }, () => toast('A képet most nem sikerült elkészíteni. Próbáld a „Saját lap letöltése” gombot.')); },
   'sum-copy': () => { copy(summaryText(), 'Az összefoglaló a vágólapon van'); }
 };
 document.addEventListener('click', ev => {
